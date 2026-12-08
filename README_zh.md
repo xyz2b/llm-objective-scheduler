@@ -19,8 +19,8 @@
 - **全景动态闭环实测（7,575 条真实业务请求，0 意外错误，0 手工魔改 YAML）**：双周期潮汐 6 次零中断热切（假尖峰 0 误切）、故障注入 0.25 s 自动回滚 + 黑名单拦截 + 60.02 s TTL 过期自恢复（SHA-256 哈希链审计）、不停服 `2→4→2` 卡热扩缩容（429 清零、Batch Goodput 达 `6.04 req/s`）、GPU 3 热点绕行与摘除恢复（`75 → 2 → 0 → 75` / 300 条）。
 
 更多真机数据、生产部署指南与诚实工程边界见：
-- **[生产部署与进阶运维指南（全新环境 & 存量老集群渐进式接入）](docs/production-deployment.md)**
-- **[全量真机基准测试与工程边界](docs/benchmarks.md)**
+- **[生产环境部署与进阶运维指南（全新环境 & 存量老集群零停机渐进式接入）](docs/production-deployment_zh.md)**（[English](docs/production-deployment.md)）
+- **[全量真机基准测试与工程边界](docs/benchmarks_zh.md)**（[English](docs/benchmarks.md)）
 
 ---
 

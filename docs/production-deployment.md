@@ -1,5 +1,7 @@
 # Production Deployment & Operations Guide
 
+**English** | [中文指南](production-deployment_zh.md)
+
 This guide explains how to deploy **LLM Objective Scheduler** in real production environments — both for **Greenfield deployments** (a brand-new GPU cluster or newly onboarded model) and **Brownfield adoption** (attaching safely to an already-running vLLM / `llm-d` service with zero downtime).
 
 ---

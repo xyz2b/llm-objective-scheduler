@@ -1,5 +1,7 @@
 # Real-GPU Benchmarks & Honest Engineering Boundaries
 
+**English** | [中文实测数据](benchmarks_zh.md)
+
 This document summarizes all real-GPU validation results collected across **RTX PRO 6000 (Blackwell 96 GB)**, **H800 PCIe 80 GB**, and **4×A800-SXM4-80GB NV8**, including explicit engineering caveats and tradeoffs observed on hardware.
 
 ---
