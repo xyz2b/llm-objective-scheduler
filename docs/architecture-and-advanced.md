@@ -35,6 +35,20 @@ Traditional LLM tuning launches dozens of real GPU configurations and benchmarks
    - Replays your actual request trace (arrival timestamps, prompt/output lengths, shared prefix block hashes, traffic classes) step by step through a faithful model of vLLM V1 `AsyncScheduler` (chunked prefill, KV block allocation & preemption, automatic prefix caching) plus multi-replica EPP routing and NIXL P/D KV transfer.
    - Evaluating **hundreds of engine + routing + shedding + P/D combinations** takes a few seconds on a CPU, and every constraint is checked with an explicit **safety margin** (e.g. `10%` tighter than your SLA) before anything is recommended.
 
+#### Visual Intuition: Why a Naive Linear Model Fails (Real-GPU Curves vs. Our Fit)
+
+![Real-GPU Cost Model Fitting Curves](assets/cost_model_fitting_curves.png)
+
+*Real measurements (black) vs. our grey-box fit (colored) vs. a naive straight line (grey dashed):*
+1. **Compute Saturation Knee** *(top-left)*: Small prompts under-utilize GPU compute; past the roofline knee (~512 tokens), step time bends sharply steeper.
+2. **Long-Context Attention Curve** *(top-right)*: At 8K tokens, attention work bends upward quadratically — ignoring it underestimates a single Prefill step by ~270 ms.
+3. **CUDA Graph Staircase** *(bottom-left)*: Decode batches are padded to discrete CUDA Graph capture sizes, creating flat latency plateaus with small jumps instead of a smooth line.
+4. **MoE Expert Saturation** *(bottom-right)*: On sparse MoE (`Qwen3-30B-A3B`, A800), growing concurrency activates more experts until nearly all experts are already loaded, flattening latency into a concave curve where a linear model overestimates by +60%.
+
+Plugging these step-time curves into our discrete-event simulator reproduces real-GPU TTFT, ITL, and throughput across short, long, and mixed workloads without running brute-force GPU sweeps:
+
+![Simulator vs Real GPU Curves](assets/simulator_vs_real_curves.png)
+
 ---
 
 ### 1.2 Inside the Request Data Plane (Envoy + `epp-objective` + vLLM)
