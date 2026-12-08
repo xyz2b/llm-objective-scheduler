@@ -2,7 +2,7 @@
 
 **English** | [中文指南](production-deployment_zh.md)
 
-> Deep references: [Configuration Files & Schema Reference](configuration-reference.md) · [API, Data Structures & Developer Reference](api-reference.md) · [Real-GPU Benchmarks](benchmarks.md)
+> Deep references: [System Architecture & Advanced Guide](architecture-and-advanced.md) · [Configuration Files & Schema Reference](configuration-reference.md) · [API & Developer Reference](api-reference.md) · [Real-GPU Benchmarks](benchmarks.md)
 
 This playbook is written in the **exact chronological order** an SRE / MLOps engineer follows to get **LLM Objective Scheduler** running in production — with a one-command installer (`./scripts/install.sh`) and a single unified operator CLI (`llm-obj-ctl`) so you do not have to hand-write JSON files or copy-paste vLLM flags.
 
@@ -261,6 +261,7 @@ During a maintenance window or rolling deployment:
 | Verify SHA-256 hash chain of online `audit.jsonl` | `python3 -c "from control_loop.hot_reload import read_audit_log; print(len(read_audit_log('audit.jsonl')), 'events verified')"` |
 
 ### Where to Go Next
+- Want to understand how the cost model, data plane, selective P/D bypass, safety guardrails, and advanced features (`TP/DP/EP`, `backtest`, `exact_kv`) work? → [System Architecture, Internals & Advanced Guide](architecture-and-advanced.md)
 - Need to customize fields in `objective.json`, `topology.json`, or `epp_config.yaml`? → [Configuration Reference](configuration-reference.md)
 - Need to integrate with ClickHouse, Prometheus, ArgoCD, Slack, or Dynamo Planner? → [API, Data Structures & Developer Reference](api-reference.md)
 - Want to review real-GPU numbers and honest caveats before rolling out? → [Real-GPU Benchmarks](benchmarks.md)

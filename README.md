@@ -131,8 +131,9 @@ llm-obj-ctl init --mode brownfield --dir ./my-prod --replicas 4 --scope epp_rout
 ## Documentation
 
 - **[Production Deployment Playbook](docs/production-deployment.md)** — Chronological SRE guide: one-command install (`./scripts/install.sh`), Greenfield 4-step launch, Brownfield zero-downtime rollout (`llm-obj-ctl init → daily → approve → rollback`), and Day-2 cheat sheet.
-- **[API, Data Structures & Developer Reference](docs/api-reference.md)** — Complete definitions of all 5 SPI `Protocol`s, `ValueObject` data structures, Python SDKs, Go EPP plugin hooks, HTTP wire contract, and runnable developer examples.
+- **[System Architecture, Internals & Advanced Guide](docs/architecture-and-advanced.md)** — Intuitive mental models of how calibration, simulation, data-plane routing, selective P/D bypass, and dual-speed safety guardrails work, plus power-user playbooks (`TP/DP/EP`, `exact_kv`, `backtest` drift detection, `DynamoBridge`).
 - **[Configuration Files & Schema Reference](docs/configuration-reference.md)** — Field-by-field reference for Objective JSON, Environment Profile JSON, Deployed Topology JSON, `epp_config.yaml`, `endpoints.yaml`, `vllm_launch_plan.json`, online `catalog.json`, telemetry formats, and K8s/Envoy manifests.
+- **[API, Data Structures & Developer Reference](docs/api-reference.md)** — Complete definitions of all 5 SPI `Protocol`s, `ValueObject` data structures, Python SDKs, Go EPP plugin hooks, HTTP wire contract, and runnable developer examples.
 - **[Real-GPU Benchmarks & Honest Boundaries](docs/benchmarks.md)** — Full RTX PRO 6000, H800 PCIe, and 4×A800 NV8 benchmark tables, NVLink/NIXL byte-exact accounting, and production caveats.
 
 ---

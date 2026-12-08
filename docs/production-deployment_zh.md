@@ -2,7 +2,7 @@
 
 [English Guide](production-deployment.md) | **中文指南**
 
-> 配套参考手册：[配置文件与配置项完整参考](configuration-reference_zh.md) · [开放接口与二次开发文档](api-reference_zh.md) · [全量真机基准测试](benchmarks_zh.md)
+> 进阶与参考手册：[系统运行机制与高阶功能](architecture-and-advanced_zh.md) · [配置文件与配置项参考](configuration-reference_zh.md) · [开放接口与二次开发文档](api-reference_zh.md) · [全量真机基准测试](benchmarks_zh.md)
 
 本文档按**运维同学真实上手的先后顺序**编写，配合仓库自带的一键安装脚本（`./scripts/install.sh`）和统一运维命令行（`llm-obj-ctl`），尽量把手工写 JSON、拼 vLLM 参数、校验 YAML、写启动脚本的重复劳动全部自动化，帮你最快跑通生产部署。
 
@@ -258,6 +258,7 @@ llm-obj-ctl init \
 | 校验在线切换日志 `audit.jsonl` 哈希链是否被篡改 | `python3 -c "from control_loop.hot_reload import read_audit_log; print('验真通过:', len(read_audit_log('audit.jsonl')), '条')"` |
 
 ### 延伸阅读
+- 想了解系统内部如何运转、安全护栏机制，以及选择性 P/D、`TP/DP/EP`、`exact_kv`、漂移回测等高阶功能？→ [系统运行机制与高阶功能指南](architecture-and-advanced_zh.md)
 - 想查看每个 JSON/YAML 配置文件的完整字段含义与默认值？→ [配置文件与配置项参考手册](configuration-reference_zh.md)
 - 想对接企业内部的 ClickHouse、Prometheus、ArgoCD、飞书/Slack 或 Dynamo Planner？→ [开放接口、数据结构与二次开发文档](api-reference_zh.md)
 - 想先看清 4×A800 真机实测数据与诚实工程边界？→ [全量真机基准测试](benchmarks_zh.md)
