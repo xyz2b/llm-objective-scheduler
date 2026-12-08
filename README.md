@@ -1,6 +1,7 @@
 # LLM Objective Scheduler
 
 [![CI](https://github.com/xyz2b/llm-objective-scheduler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyz2b/llm-objective-scheduler/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/xyz2b/llm-objective-scheduler)](https://github.com/xyz2b/llm-objective-scheduler/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB.svg)](pyproject.toml)
 [![Go](https://img.shields.io/badge/Go-EPP_Plugins-00ADD8.svg)](epp_plugins/)

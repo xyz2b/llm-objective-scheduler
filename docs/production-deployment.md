@@ -47,7 +47,7 @@ cd llm-objective-scheduler
 
 What `./scripts/install.sh` does automatically:
 1. Creates `.venv/` and installs `llm-objective-scheduler` + the **`llm-obj-ctl`** CLI (pass `--all` if you also want `aiohttp`/`PyYAML`/`matplotlib`, or `--no-venv` to use your current Python).
-2. Compiles the Go gateway binary **`epp_plugins/bin/epp-objective`** (if `go` is installed; on Linux servers without Go, download the prebuilt `epp-objective-v2.0.0-linux-amd64.tar.gz` from GitHub Releases).
+2. Compiles the Go gateway binary **`epp_plugins/bin/epp-objective`** (if `go` is installed; on Linux servers without Go, download the prebuilt `epp-objective-v2.0.1-linux-amd64.tar.gz` from GitHub Releases).
 3. Runs **`llm-obj-ctl doctor`** to confirm Python, NumPy, calibrated profiles, and optional host tools (`envoy`, `vllm`, `nvidia-smi`).
 
 Activate the virtual environment in subsequent shells:

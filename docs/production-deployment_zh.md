@@ -45,7 +45,7 @@ cd llm-objective-scheduler
 
 `./scripts/install.sh` 会自动完成 3 件事：
 1. 自动创建 `.venv/`，安装 Python 包与统一命令行 **`llm-obj-ctl`**（如需同时装 `aiohttp`/`PyYAML`/`matplotlib` 可加 `--all`；若不想建 venv 可加 `--no-venv`）。
-2. 自动编译 Go 网关二进制 **`epp_plugins/bin/epp-objective`**（如果本机没装 Go，Linux/amd64 服务器可直接从 GitHub Releases 下载预编译压缩包 `epp-objective-v2.0.0-linux-amd64.tar.gz`）。
+2. 自动编译 Go 网关二进制 **`epp_plugins/bin/epp-objective`**（如果本机没装 Go，Linux/amd64 服务器可直接从 GitHub Releases 下载预编译压缩包 `epp-objective-v2.0.1-linux-amd64.tar.gz`）。
 3. 自动运行 **`llm-obj-ctl doctor`** 输出环境自检报告（检查 Python、NumPy、内置标定档案以及 `envoy`/`vllm`/`nvidia-smi` 状态）。
 
 后续新开终端记得激活虚拟环境：

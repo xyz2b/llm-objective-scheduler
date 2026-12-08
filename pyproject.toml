@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-objective-scheduler"
-version = "2.0.0"
+version = "2.0.1"
 description = "Objective-driven tuning, routing, P/D disaggregation, and closed-loop control plane for unmodified vLLM and llm-d EPP."
 readme = "README.md"
 license = { text = "Apache-2.0" }
