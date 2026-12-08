@@ -24,9 +24,10 @@
 
 ## 3 分钟零 GPU 快速上手
 
-核心模块（`spec`、`cost_model`、`simulator`、`search`、`apply`、`control_loop`）仅依赖 **Python 3.12 标准库**，无需 GPU 即可直接运行：
+核心模块（`spec`、`cost_model`、`simulator`、`search`、`apply`、`control_loop`）仅依赖 **Python 3.12 + NumPy**，无需 GPU 即可直接运行：
 
 ```bash
+pip install -e .
 # 1. 单卡多目标自动搜参（流畅对话 vs 批处理吞吐）
 python3 examples/quickstart_single_gpu.py
 

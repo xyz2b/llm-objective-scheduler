@@ -19,8 +19,8 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: System :: Distributed Computing",
 ]
-# Core simulator, cost model, search, apply, and control_loop use Python stdlib only.
-dependencies = []
+# Minimal core dependency: NumPy for cost model linear algebra & feature arrays.
+dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 bench = ["aiohttp>=3.9"]

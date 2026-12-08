@@ -72,11 +72,12 @@ Validated end-to-end across **3 NVIDIA GPU generations** (RTX PRO 6000 Blackwell
 
 ## 3-Minute Zero-GPU Quickstart
 
-The entire core stack (`spec`, `cost_model`, `simulator`, `search`, `apply`, `control_loop`) runs on **pure Python 3.12 standard library** — no GPU or third-party packages required to run the quickstarts.
+The entire core stack (`spec`, `cost_model`, `simulator`, `search`, `apply`, `control_loop`) runs on **Python 3.12 + NumPy** — no GPU required to run the quickstarts.
 
 ```bash
 git clone https://github.com/xyz2b/llm-objective-scheduler.git
 cd llm-objective-scheduler
+pip install -e .
 
 # 1. Single-GPU multi-objective search (Smooth Chat vs High-Throughput Batch on Qwen3-32B)
 python3 examples/quickstart_single_gpu.py

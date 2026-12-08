@@ -12,8 +12,8 @@ build/
 
 # Go build outputs
 epp_plugins/bin/
-epp-objective
-pd-sidecar
+/epp-objective
+/pd-sidecar
 
 # Local experiment outputs & scratch
 tmp/
