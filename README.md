@@ -108,25 +108,42 @@ cd epp_plugins && go test -count=1 -race ./...
 
 ## Bring Your Own GPU & Model
 
-1. **Calibrate a new GPU/model profile** (collects 4 anchor schedules using our zero-kernel-modification `observer/` plugin, fits a physics-informed cost model with leave-one-out CV, and outputs a self-describing `EnvironmentProfile` JSON):
+For complete step-by-step **Greenfield (new GPU/model)** and **Brownfield (existing production cluster, zero-downtime progressive rollout)** instructions — including Kubernetes CRDs, `run-daily` approval workflows, online hot-reload, Dynamo SLA Planner integration, and SPI extension examples — see the **[Production Deployment & Operations Guide](docs/production-deployment.md)**.
+
+Quick command summary:
+
+1. **Calibrate a new GPU/model profile** (4-anchor calibration using our zero-kernel-modification `observer/` plugin with automatic leave-one-out CV):
    ```bash
-   python3 -m cost_model.calibration_cloud --model <served_name> --weights <hf_or_local_path> --out ./calib --dry-run
-   python3 -m cost_model.calibrate_profile --meta ./calib/meta.json --runs ./calib/traces/* --out cost_model/profiles/my_env.json
+   python3 -m cost_model.calibrate_profile --run-cloud --meta my_meta.json \
+     --workdir ./calib --out cost_model/profiles/my_env.json --gpu-ids 0 --dry-run
    ```
-2. **Search optimal single-GPU, multi-GPU parallel, or cluster P/D configs** for your SLO JSON:
+2. **Search optimal single-GPU, multi-GPU parallel, or cluster P/D configs** and export a complete `vLLM` + `llm-d` bundle:
    ```bash
-   python3 -m search.cli --objective spec/examples/cluster_mixed_slo.json \
+   python3 -m search.cli spec/examples/cluster_mixed_slo.json \
      --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
-     --trace examples/traces/business.jsonl --out ./recommendation.json
+     --dataset examples/traces/business.jsonl --cluster-replicas 4 \
+     --render-epp-dir ./bundle --out ./bundle/recommendation.json
    ```
-3. **Render production vLLM launch plans & `llm-d` `EndpointPickerConfig` YAML** (including `priorityBands`, `objective-classifier`, `objective-slo-admitter`, and `prefix-based-pd-decider`):
+3. **Verify the launch plan & build the `epp-objective` Go binary**:
    ```bash
-   python3 -m apply.cli --recommendation ./recommendation.json --dry-run
-   ```
-4. **Build the custom `epp-objective` Go binary**:
-   ```bash
+   python3 -m apply.cli ./bundle/recommendation.json --dry-run
    cd epp_plugins && go build -o bin/epp-objective ./cmd/epp-objective
+   ./bin/epp-objective --validate-config --config-file=../bundle/epp_config.yaml --tracing=false
    ```
+4. **Attach to an existing production cluster** (zero-risk daily archiving & topology-aware advisories):
+   ```bash
+   python3 -m control_loop.cli run-daily \
+     --requests ./requests.jsonl --archive-root ./archive --date 2026-12-08 \
+     --bundle ./bundle --scope epp_routing_only \
+     --objective spec/examples/cluster_mixed_slo.json --out ./advisory
+   ```
+
+---
+
+## Documentation
+
+- **[Production Deployment & Operations Guide](docs/production-deployment.md)** — Greenfield onboarding, Brownfield zero-downtime progressive rollout (`observing_only` → `epp_routing_only` → `epp_full` → `engine_and_epp` → `full_topology`), Kubernetes CRDs, and SPI integration examples.
+- **[Real-GPU Benchmarks & Honest Boundaries](docs/benchmarks.md)** — Full RTX PRO 6000, H800 PCIe, and 4×A800 NV8 benchmark tables, NVLink/NIXL byte-exact accounting, and production caveats.
 
 ---
 
