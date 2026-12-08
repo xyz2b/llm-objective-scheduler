@@ -286,6 +286,8 @@ def _cmd_init(args) -> int:
     top_path = work / "topology.json"
     json_file(top_path, top.to_dict())
 
+    ctl_bin = Path(sys.executable).with_name("llm-obj-ctl")
+    ctl_default = str(ctl_bin) if ctl_bin.exists() else "llm-obj-ctl"
     cron_script = work / "run_daily.sh"
     cron_script.write_text(
         "#!/usr/bin/env bash\n"
@@ -294,7 +296,10 @@ def _cmd_init(args) -> int:
         'REQUESTS="${2:?Usage: ./run_daily.sh YYYY-MM-DD /path/to/requests.jsonl [metadata.jsonl] [gpu.csv]}"\n'
         'META="${3:-}"\n'
         'GPU="${4:-}"\n'
-        f'CMD=(llm-obj-ctl daily --topology {shlex.quote(str(top_path))} '
+        f'CTL_BIN="${{LLM_OBJ_CTL:-{shlex.quote(ctl_default)}}}"\n'
+        'if [[ ! -x "$CTL_BIN" ]]; then CTL_BIN="$(command -v llm-obj-ctl || true)"; fi\n'
+        'if [[ -z "$CTL_BIN" ]]; then echo "[ERROR] llm-obj-ctl not found. Activate .venv or set LLM_OBJ_CTL." >&2; exit 1; fi\n'
+        f'CMD=("$CTL_BIN" daily --topology {shlex.quote(str(top_path))} '
         f'--objective {shlex.quote(str(obj_path))} '
         f'--archive-root {shlex.quote(str(work / "archive"))} '
         f'--date "$DAY" --requests "$REQUESTS" '
@@ -488,7 +493,8 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
         warmup_body = (
             "#!/usr/bin/env bash\n"
             "set -euo pipefail\n"
-            "python3 - <<'PY'\n"
+            f'PY_BIN="${{PYTHON_BIN:-{shlex.quote(sys.executable)}}}"\n'
+            '"$PY_BIN" - <<\'PY\'\n'
             "import asyncio\n"
             "from apply.deployer import warmup_cluster\n"
             f"receipt = asyncio.run(warmup_cluster(\n"

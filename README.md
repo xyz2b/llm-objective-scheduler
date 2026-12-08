@@ -77,7 +77,7 @@ The entire core stack (`spec`, `cost_model`, `simulator`, `search`, `apply`, `co
 ```bash
 git clone https://github.com/xyz2b/llm-objective-scheduler.git
 cd llm-objective-scheduler
-pip install -e .
+./scripts/install.sh --skip-go && source .venv/bin/activate
 
 # 1. Single-GPU multi-objective search (Smooth Chat vs High-Throughput Batch on Qwen3-32B)
 python3 examples/quickstart_single_gpu.py
@@ -143,10 +143,11 @@ llm-obj-ctl init --mode brownfield --dir ./my-prod --replicas 4 --scope epp_rout
 | Directory | Purpose |
 |---|---|
 | `spec/` | Declarative SLO objective schema, per-class constraints, and evaluator (`examples/` included) |
-| `cost_model/` | Physics-informed cost model (`dense`/`hybrid`/`moe`/`mla`), TP/EP comm modeling, 4-anchor calibrator, and 12 real-GPU calibrated profiles (`profiles/`) |
+| `cost_model/` | Physics-informed cost model (`dense`/`hybrid`/`moe`/`mla`), TP/EP comm modeling, 4-anchor calibrator, and 10 real-GPU calibrated profiles (`profiles/`) |
 | `simulator/` | Pure-Python discrete-event simulator reproducing vLLM V1 `AsyncScheduler`, chunked prefill, KV preemption, prefix cache, multi-replica EPP, and NIXL P/D transfer |
 | `search/` | Single-GPU, parallel (`TP/DP/EP`), and cluster (`Agg`/`P-D`/`pd_prompt_tokens`/EPP weights/admitter) grid search + infeasibility Pareto diagnosis |
-| `apply/` | vLLM launch-plan generator, `llm-d` EPP YAML renderer, pre-traffic P/D warmup probe, and GPU thermal/clock gate |
+| `apply/` | Unified operator CLI (`llm-obj-ctl` in `ops_cli.py`), vLLM launch-plan generator, `llm-d` EPP YAML renderer, pre-traffic P/D warmup probe, and GPU thermal/clock gate |
+| `scripts/` | One-command installer (`install.sh`) automating venv setup, CLI installation, Go build, and preflight doctor checks |
 | `epp_plugins/` | Standalone Go module implementing `objective-classifier` and `objective-slo-admitter` atop upstream `llm-d-router`, plus `ext_proc` & K8s CRD tests |
 | `control_loop/` | Slow loop (daily archiving, topology auto-discovery, approval/atomic apply, walk-forward backtest) & fast loop (hysteresis regime detector, hot-reload, auto-rollback, SHA-256 audit chain, Dynamo SLA Planner bridge) |
 | `observer/` | Zero-kernel-change vLLM V1 scheduler subclass plugin for per-iteration trace capture |

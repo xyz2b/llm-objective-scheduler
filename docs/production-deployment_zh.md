@@ -66,16 +66,16 @@ source .venv/bin/activate
 llm-obj-ctl profiles
 ```
 
-- **情况 1：内置档案已有**（如 A800 / H800 / RTX PRO 6000 + Qwen3 / DeepSeek）：
+- **情况 1：内置档案已有**（如 RTX PRO 6000 / A800 / H800 + Qwen3 / DeepSeek）：
   ```bash
   llm-obj-ctl init \
     --mode greenfield \
     --dir ./my-deploy \
-    --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
+    --profile cost_model/profiles/env_qwen3_32b_rtx_pro_6000.json \
     --preset cluster-mixed-slo \
     --replicas 4
   ```
-  自动生成已校验通过的 `./my-deploy/objective.json`（如需微调延迟红线，对照 [配置文件参考手册 §1](configuration-reference_zh.md#1-目标声明文件-jsonspecexamplesjson) 修改即可）。
+  自动生成与内置示例流量匹配的 `./my-deploy/objective.json`（生产环境按 `llm-obj-ctl profiles` 替换为你的 A800/H800 档案，并通过 `--trace` 指向真实业务流量；字段详见 [配置文件参考手册 §1](configuration-reference_zh.md#1-目标声明文件-jsonspecexamplesjson)）。
 
 - **情况 2：全新显卡或新模型（需在 1 张 GPU 上跑一次 8 分钟自动标定）**：
   ```bash

@@ -68,16 +68,16 @@ First check whether your GPU + model is already among our 10 pre-calibrated prof
 llm-obj-ctl profiles
 ```
 
-- **Case 1 — Your GPU & model are already listed** (e.g., A800 / H800 / RTX PRO 6000 with Qwen3 / DeepSeek):
+- **Case 1 — Your GPU & model are already listed** (e.g., RTX PRO 6000 / A800 / H800 with Qwen3 / DeepSeek):
   ```bash
   llm-obj-ctl init \
     --mode greenfield \
     --dir ./my-deploy \
-    --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
+    --profile cost_model/profiles/env_qwen3_32b_rtx_pro_6000.json \
     --preset cluster-mixed-slo \
     --replicas 4
   ```
-  This creates a validated `./my-deploy/objective.json` (edit its latency thresholds if needed — see [Configuration Reference §1](configuration-reference.md#1-objective-specification-json-specexamplesjson)).
+  This creates a validated `./my-deploy/objective.json` matching the bundled sample trace (swap `--profile` to your A800/H800 profile from `llm-obj-ctl profiles` and pass `--trace` for your own production trace; see [Configuration Reference §1](configuration-reference.md#1-objective-specification-json-specexamplesjson)).
 
 - **Case 2 — Brand-new GPU or model (needs 1-time 8-minute calibration on 1 GPU)**:
   ```bash

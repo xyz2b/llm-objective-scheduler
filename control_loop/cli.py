@@ -72,15 +72,24 @@ def main(argv=None):
         p.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     if args.command in ("replay-online", "dynamo-sim"):
-        from .stage8b_demo import run
+        from .stage8b_demo import CLUSTER, run
         if args.command == "replay-online":
             if (args.requests is None) != (args.catalog is None):
                 online.error("--requests 和 --catalog 须一起提供")
             if args.requests is None and (args.window_s, args.step_s) != (32., 32.):
                 online.error("固定演练使用 32 秒窗口，自定义切窗请提供请求和计划")
+            if args.requests is None and not (CLUSTER / "topology.json").is_file():
+                online.error(
+                    "内置历史演练依赖完整实验归档；公开仓库请传 --requests <req.jsonl> "
+                    "--catalog examples/fixtures/stage8b/catalog.json，或运行 python3 examples/quickstart_online_control.py"
+                )
             print(run(args.out, dynamo=False, requests=args.requests, catalog=args.catalog,
                       window_s=args.window_s, step_s=args.step_s))
         else:
+            if not (CLUSTER / "topology.json").is_file():
+                capacity.error(
+                    "dynamo-sim 内置剧本依赖完整历史实验归档；公开仓库请参考 docs/api-reference.md 示例 3 编程调用 DynamoBridge"
+                )
             print(run(args.out, online=False))
         return
     if args.command == "archive":
