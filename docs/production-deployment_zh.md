@@ -151,7 +151,7 @@ kubectl apply -f deploy/kind/inferenceobjectives.yaml
 
 向网关 `:8080` 发一条带业务分类头的请求验收：
 ```bash
-curl -sS http://127.0.0.1:8080/v1/chat/completions \
+curl --noproxy "*" -sS http://127.0.0.1:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "x-request-class: chat" \
   -d '{"model":"qwen3-32b","messages":[{"role":"user","content":"你好！"}],"max_tokens":32}'
@@ -256,6 +256,11 @@ llm-obj-ctl init \
 | 一键回滚上一次审批发布的配置 | `llm-obj-ctl rollback --advisory <advisory.json>` |
 | 上线前离线强校验任意 `epp_config.yaml` | `./epp_plugins/bin/epp-objective --validate-config --config-file=<路径> --tracing=false` |
 | 校验在线切换日志 `audit.jsonl` 哈希链是否被篡改 | `python3 -c "from control_loop.hot_reload import read_audit_log; print('验真通过:', len(read_audit_log('audit.jsonl')), '条')"` |
+
+### 验证边界说明（诚实声明）
+- **已在真实 Linux + GPU 节点实跑通过（RTX PRO 6000 / H800 PCIe / 4×A800-SXM4 NV8）**：4 锚点自动标定、搜索与配置渲染、Envoy + `epp-objective` + `vLLM 0.34.0` + `pd-sidecar` + NIXL/NVLink P/D 全数据面压测、`--watch-config-file` 热重载、故障自动回滚与 `warmup_cluster()`。
+- **已在本机用真实 `.venv` 与实编 Go `epp-objective` 端到端实跑通过**：`./scripts/install.sh`、`llm-obj-ctl` 全量命令（`doctor`、`profiles`、`init`、`file`/`k8s` 双模式 `plan` + 真实 Go `--validate-config`、`daily`、`approve`、`rollback`）以及生成的 `ops/*.sh` 启动/健康检查/代理绕过/停止回收生命周期。
+- **切入正式生产前请在目标集群自行确认**：GPU 宿主机上 `VLLM_BIN` / `SIDECAR_BIN` / `ENVOY_BIN` 路径，以及 `deploy/kind/*.yaml` 在真实多节点 Kubernetes 集群上的 `kubectl apply` 联调（当前已完成 Go CRD Schema 校验测试，尚未在多节点 K8s 集群跑过大规模流量）。
 
 ### 延伸阅读
 - 想了解系统内部如何运转、安全护栏机制，以及选择性 P/D、`TP/DP/EP`、`exact_kv`、漂移回测等高阶功能？→ [系统运行机制与高阶功能指南](architecture-and-advanced_zh.md)

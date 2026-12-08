@@ -328,36 +328,85 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
     created = []
 
     # 1. start_vllm.sh
+    replicas = launch_plan.get("replicas")
+    has_sidecar = any("sidecar_cmd" in rep for rep in (replicas or ()))
     vllm_lines = [
         "#!/usr/bin/env bash",
         "set -euo pipefail",
         f'LOG_DIR={shlex.quote(str(log_dir))}',
         f'PID_DIR={shlex.quote(str(pid_dir))}',
+        'WAIT_TIMEOUT_S="${WAIT_TIMEOUT_S:-300}"',
+        'SKIP_WAIT="${SKIP_WAIT:-0}"',
         'mkdir -p "$LOG_DIR" "$PID_DIR"',
         "",
+        'VLLM_BIN="${VLLM_BIN:-$(command -v vllm || true)}"',
+        'if [[ -z "$VLLM_BIN" && -x "/opt/vllm-lab/.venv/bin/vllm" ]]; then',
+        '  VLLM_BIN="/opt/vllm-lab/.venv/bin/vllm"',
+        "fi",
+        'if [[ -z "$VLLM_BIN" || ! -x "$VLLM_BIN" ]]; then',
+        '  echo "[ERROR] vllm binary not found. Set VLLM_BIN=/path/to/vllm or activate your vLLM environment." >&2',
+        "  exit 1",
+        "fi",
+        "",
     ]
-    replicas = launch_plan.get("replicas")
+    if has_sidecar:
+        vllm_lines.extend([
+            'SIDECAR_BIN="${SIDECAR_BIN:-$(command -v pd-sidecar || true)}"',
+            'if [[ -z "$SIDECAR_BIN" || ! -x "$SIDECAR_BIN" ]]; then',
+            '  echo "[ERROR] pd-sidecar binary not found. Set SIDECAR_BIN=/path/to/pd-sidecar." >&2',
+            "  exit 1",
+            "fi",
+            "",
+        ])
+
+    health_checks = []
     if replicas:
         for i, rep in enumerate(replicas):
             env_str = " ".join(f"{k}={shlex.quote(str(v))}" for k, v in rep.get("env", {}).items())
-            cmd_str = shlex.join(rep["cmd"])
+            args_str = shlex.join(rep["cmd"][1:])
             role = rep.get("role", "aggregated")
             vllm_lines.append(f'echo "Starting vLLM replica {i} ({role}) on port {rep["port"]}..."')
-            vllm_lines.append(f'{env_str} nohup {cmd_str} > "$LOG_DIR/vllm-{i}.log" 2>&1 &')
+            vllm_lines.append(f'{env_str} nohup "$VLLM_BIN" {args_str} > "$LOG_DIR/vllm-{i}.log" 2>&1 &')
             vllm_lines.append(f'echo $! > "$PID_DIR/vllm-{i}.pid"')
+            health_checks.append((f"vllm-{i}", int(rep["port"])))
             if "sidecar_cmd" in rep:
-                sidecar_str = shlex.join(rep["sidecar_cmd"])
+                sidecar_args = shlex.join(rep["sidecar_cmd"][1:])
                 vllm_lines.append(f'echo "Starting pd-sidecar for replica {i}..."')
-                vllm_lines.append(f'nohup {sidecar_str} > "$LOG_DIR/sidecar-{i}.log" 2>&1 &')
+                vllm_lines.append(f'nohup "$SIDECAR_BIN" {sidecar_args} > "$LOG_DIR/sidecar-{i}.log" 2>&1 &')
                 vllm_lines.append(f'echo $! > "$PID_DIR/sidecar-{i}.pid"')
             vllm_lines.append("")
     else:
-        cmd_str = shlex.join(launch_plan["cmd"])
+        args_str = shlex.join(launch_plan["cmd"][1:])
         vllm_lines.append('echo "Starting single vLLM instance..."')
-        vllm_lines.append(f'nohup {cmd_str} > "$LOG_DIR/vllm-0.log" 2>&1 &')
+        vllm_lines.append(f'nohup "$VLLM_BIN" {args_str} > "$LOG_DIR/vllm-0.log" 2>&1 &')
         vllm_lines.append('echo $! > "$PID_DIR/vllm-0.pid"')
+        health_checks.append(("vllm-0", 8000))
 
-    vllm_lines.append('echo "All vLLM processes launched. Tail logs in $LOG_DIR."')
+    vllm_lines.extend([
+        'if [[ "$SKIP_WAIT" != "1" ]]; then',
+        '  echo "Waiting for vLLM /health endpoints (timeout: ${WAIT_TIMEOUT_S}s)..."',
+        "  deadline=$((SECONDS + WAIT_TIMEOUT_S))",
+        "  for target in " + " ".join(f"{name}:{port}" for name, port in health_checks) + "; do",
+        '    name="${target%%:*}"',
+        '    port="${target##*:}"',
+        '    pid=$(cat "$PID_DIR/${name}.pid")',
+        '    while ! curl --noproxy "*" -fsS "http://127.0.0.1:${port}/health" >/dev/null 2>&1; do',
+        '      if ! kill -0 "$pid" 2>/dev/null; then',
+        '        echo "[ERROR] ${name} exited unexpectedly. Last log lines:" >&2',
+        '        tail -n 30 "$LOG_DIR/${name}.log" >&2 || true',
+        "        exit 1",
+        "      fi",
+        '      if (( SECONDS >= deadline )); then',
+        '        echo "[ERROR] Timed out waiting for ${name} on :${port}. Check $LOG_DIR/${name}.log" >&2',
+        "        exit 1",
+        "      fi",
+        "      sleep 1",
+        "    done",
+        '    echo "[OK] ${name} healthy on :${port}"',
+        "  done",
+        "fi",
+        'echo "All vLLM processes ready. Logs: $LOG_DIR"',
+    ])
     start_vllm = ops_dir / "start_vllm.sh"
     start_vllm.write_text("\n".join(vllm_lines) + "\n", encoding="utf-8")
     start_vllm.chmod(0o755)
@@ -372,9 +421,24 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
             "set -euo pipefail",
             f'LOG_DIR={shlex.quote(str(log_dir))}',
             f'PID_DIR={shlex.quote(str(pid_dir))}',
+            'WAIT_TIMEOUT_S="${WAIT_TIMEOUT_S:-30}"',
             'mkdir -p "$LOG_DIR" "$PID_DIR"',
             f'EPP_BIN="${{EPP_BIN:-{epp_exec}}}"',
+            'ENVOY_BIN="${ENVOY_BIN:-$(command -v envoy || true)}"',
             f'ENVOY_CFG="${{ENVOY_CFG:-{envoy_config}}}"',
+            "",
+            'if [[ ! -x "$EPP_BIN" ]]; then',
+            '  echo "[ERROR] epp-objective binary not found at $EPP_BIN. Run ./scripts/install.sh or set EPP_BIN." >&2',
+            "  exit 1",
+            "fi",
+            'if [[ -z "$ENVOY_BIN" || ! -x "$ENVOY_BIN" ]]; then',
+            '  echo "[ERROR] envoy binary not found in PATH. Install Envoy or set ENVOY_BIN=/path/to/envoy." >&2',
+            "  exit 1",
+            "fi",
+            'if [[ ! -f "$ENVOY_CFG" ]]; then',
+            '  echo "[ERROR] Envoy config not found at $ENVOY_CFG" >&2',
+            "  exit 1",
+            "fi",
             "",
             f'"$EPP_BIN" --validate-config --config-file={shlex.quote(str(epp_yaml))} --tracing=false',
             f'nohup "$EPP_BIN" \\',
@@ -388,9 +452,31 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
             '  > "$LOG_DIR/epp.log" 2>&1 &',
             'echo $! > "$PID_DIR/epp.pid"',
             "",
-            'nohup envoy -c "$ENVOY_CFG" > "$LOG_DIR/envoy.log" 2>&1 &',
+            'nohup "$ENVOY_BIN" -c "$ENVOY_CFG" > "$LOG_DIR/envoy.log" 2>&1 &',
             'echo $! > "$PID_DIR/envoy.pid"',
-            'echo "Gateway launched: Envoy on :8080, epp-objective on gRPC :9002."',
+            "",
+            'python3 - "$PID_DIR" "$LOG_DIR" "$WAIT_TIMEOUT_S" <<\'PY\'',
+            "import os, socket, sys, time",
+            "from pathlib import Path",
+            "pid_dir, log_dir, timeout = Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3])",
+            "deadline = time.monotonic() + timeout",
+            'for name, port in (("epp", 9003), ("envoy", 8080)):',
+            '    pid = int((pid_dir / f"{name}.pid").read_text().strip())',
+            "    while True:",
+            "        try:",
+            "            with socket.create_connection(('127.0.0.1', port), timeout=0.5):",
+            "                break",
+            "        except OSError:",
+            "            try:",
+            "                os.kill(pid, 0)",
+            "            except OSError:",
+            '                sys.exit(f"[ERROR] {name} exited unexpectedly. Check {log_dir}/{name}.log")',
+            "            if time.monotonic() >= deadline:",
+            '                sys.exit(f"[ERROR] Timed out waiting for {name} on :{port}. Check {log_dir}/{name}.log")',
+            "            time.sleep(0.5)",
+            '    print(f"[OK] {name} listening on :{port}")',
+            "PY",
+            'echo "Gateway ready: Envoy on :8080, epp-objective on gRPC :9002."',
         ]
         start_gw = ops_dir / "start_gateway.sh"
         start_gw.write_text("\n".join(gw_lines) + "\n", encoding="utf-8")
@@ -425,7 +511,7 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
         warmup_body = (
             "#!/usr/bin/env bash\n"
             "set -euo pipefail\n"
-            f'curl -fsS {shlex.quote(gateway_url)} \\\n'
+            f'curl --noproxy "*" -fsS {shlex.quote(gateway_url)} \\\n'
             '  -H "Content-Type: application/json" \\\n'
             '  -H "x-request-class: chat" \\\n'
             f"""  -d '{{"model":{json.dumps(model_name)},"messages":[{{"role":"user","content":"ping"}}],"max_tokens":8}}'\n"""
@@ -540,11 +626,10 @@ def _cmd_plan(args) -> int:
     epp_bin = _find_epp_binary(args.epp_bin)
     epp_yaml = out / "epp_config.yaml"
     if epp_yaml.exists() and epp_bin is not None:
-        proc = subprocess.run(
-            [str(epp_bin), "--validate-config", f"--config-file={epp_yaml}", "--tracing=false"],
-            capture_output=True,
-            text=True,
-        )
+        validate_cmd = [str(epp_bin), "--validate-config", f"--config-file={epp_yaml}", "--tracing=false"]
+        if args.discovery_mode in ("k8s", "kubernetes"):
+            validate_cmd.append(f"--pool-name={args.pool_name or (spec.model + '-pool')}")
+        proc = subprocess.run(validate_cmd, capture_output=True, text=True)
         if proc.returncode != 0:
             print(f"[FAIL] epp-objective --validate-config failed:\n{proc.stderr or proc.stdout}", file=sys.stderr)
             return 1
@@ -664,6 +749,7 @@ def main(argv=None) -> None:
     p_plan.add_argument("--interconnect", default="nvlink")
     p_plan.add_argument("--extra-profiles", type=Path, nargs="+")
     p_plan.add_argument("--discovery-mode", choices=("file", "k8s"), default="file")
+    p_plan.add_argument("--pool-name", help="Kubernetes InferencePool name used for --validate-config in k8s mode")
     p_plan.add_argument("--priority-bands", action=argparse.BooleanOptionalAction, default=None)
     p_plan.add_argument("--epp-bin", type=Path)
     p_plan.add_argument("--envoy-config", type=Path, default=ROOT / "deploy/standalone/envoy_epp.yaml")

@@ -12,7 +12,7 @@ usage() {
 Usage: ./scripts/install.sh [options]
 
 One-command installer for LLM Objective Scheduler:
-  1. Installs the Python package & `llm-obj-ctl` operator CLI
+  1. Creates (or reuses) .venv and installs the Python package + `llm-obj-ctl` CLI
   2. Builds `epp_plugins/bin/epp-objective` (when Go is available)
   3. Runs `llm-obj-ctl doctor` to verify the installation
 
@@ -35,20 +35,27 @@ while [[ $# -gt 0 ]]; do
 done
 
 echo "==> Checking Python >= 3.12..."
-PYTHON_BIN="${PYTHON_BIN:-python3}"
+PYTHON_BIN="${PYTHON_BIN:-$(command -v python3 || true)}"
+if [[ -z "$PYTHON_BIN" ]]; then
+  echo "[ERROR] python3 not found in PATH. Install Python >= 3.12 first." >&2
+  exit 1
+fi
 "$PYTHON_BIN" -c 'import sys; assert sys.version_info >= (3, 12), f"Python >= 3.12 required, found {sys.version.split()[0]}"'
 
-if [[ "$USE_VENV" -eq 1 && -z "${VIRTUAL_ENV:-}" ]]; then
-  if [[ ! -d "$VENV_DIR" ]]; then
+if [[ "$USE_VENV" -eq 1 ]]; then
+  if [[ ! -x "$VENV_DIR/bin/python" ]]; then
     echo "==> Creating virtual environment at $VENV_DIR..."
     "$PYTHON_BIN" -m venv "$VENV_DIR"
   fi
-  # shellcheck disable=SC1091
-  source "$VENV_DIR/bin/activate"
+  TARGET_PY="$VENV_DIR/bin/python"
+  TARGET_CTL="$VENV_DIR/bin/llm-obj-ctl"
+else
+  TARGET_PY="$PYTHON_BIN"
+  TARGET_CTL="llm-obj-ctl"
 fi
 
-echo "==> Installing llm-objective-scheduler${EXTRAS}..."
-python3 -m pip install -e "${ROOT_DIR}${EXTRAS}"
+echo "==> Installing llm-objective-scheduler${EXTRAS} using $TARGET_PY..."
+"$TARGET_PY" -m pip install -e "${ROOT_DIR}${EXTRAS}"
 
 if [[ "$BUILD_GO" -eq 1 ]]; then
   if command -v go >/dev/null 2>&1; then
@@ -63,14 +70,14 @@ if [[ "$BUILD_GO" -eq 1 ]]; then
 fi
 
 echo ""
-llm-obj-ctl doctor
+"$TARGET_CTL" doctor
 
 cat <<EOF
 
 ====================================================================
 Installation complete!
 EOF
-if [[ "$USE_VENV" -eq 1 && -z "${VIRTUAL_ENV:-}" ]]; then
+if [[ "$USE_VENV" -eq 1 ]]; then
   echo "Activate the environment in new shells with:"
   echo "  source $VENV_DIR/bin/activate"
 fi

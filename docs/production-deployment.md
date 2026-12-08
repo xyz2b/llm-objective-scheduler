@@ -154,7 +154,7 @@ Mount `epp-objective-config` at `/etc/epp/epp_config.yaml` in your `epp-objectiv
 
 Send a quick smoke request through the gateway (`:8080`):
 ```bash
-curl -sS http://127.0.0.1:8080/v1/chat/completions \
+curl --noproxy "*" -sS http://127.0.0.1:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "x-request-class: chat" \
   -d '{"model":"qwen3-32b","messages":[{"role":"user","content":"Hello!"}],"max_tokens":32}'
@@ -259,6 +259,11 @@ During a maintenance window or rolling deployment:
 | Instant rollback of last approved apply | `llm-obj-ctl rollback --advisory <advisory.json>` |
 | Validate any `epp_config.yaml` before deploy | `./epp_plugins/bin/epp-objective --validate-config --config-file=<path> --tracing=false` |
 | Verify SHA-256 hash chain of online `audit.jsonl` | `python3 -c "from control_loop.hot_reload import read_audit_log; print(len(read_audit_log('audit.jsonl')), 'events verified')"` |
+
+### Verification Scope (Honest Notes)
+- **Verified on real multi-GPU Linux servers (RTX PRO 6000, H800 PCIe, 4×A800-SXM4 NV8)**: 4-anchor calibration, offline search & bundle rendering, full Envoy + `epp-objective` + `vLLM 0.34.0` + `pd-sidecar` + NIXL/NVLink P/D serving, `--watch-config-file` hot-reload, auto-rollback, and `warmup_cluster()`.
+- **Verified end-to-end locally with real `.venv` & compiled `epp-objective` Go binary**: `./scripts/install.sh`, `llm-obj-ctl` (`doctor`, `profiles`, `init`, `plan` for both `file` and `k8s` modes with real `epp-objective --validate-config`, `daily`, `approve`, `rollback`), and generated `ops/*.sh` lifecycle (health polling, `--noproxy` curl, process teardown).
+- **Verify on your target cluster before production cutover**: `VLLM_BIN` / `SIDECAR_BIN` / `ENVOY_BIN` binary locations on your GPU hosts, and `kubectl apply` of `deploy/kind/*.yaml` manifests (validated via Go CRD schema tests, not yet load-tested on a multi-node production Kubernetes cluster).
 
 ### Where to Go Next
 - Want to understand how the cost model, data plane, selective P/D bypass, safety guardrails, and advanced features (`TP/DP/EP`, `backtest`, `exact_kv`) work? → [System Architecture, Internals & Advanced Guide](architecture-and-advanced.md)

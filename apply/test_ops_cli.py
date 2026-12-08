@@ -75,6 +75,11 @@ class OpsCliTest(unittest.TestCase):
                 path = bundle / "ops" / script
                 self.assertTrue(path.is_file(), f"missing ops/{script}")
                 subprocess.run(["bash", "-n", str(path)], check=True)
+            vllm_script = (bundle / "ops/start_vllm.sh").read_text(encoding="utf-8")
+            self.assertIn("VLLM_BIN=", vllm_script)
+            self.assertIn('--noproxy "*"', vllm_script)
+            gw_script = (bundle / "ops/start_gateway.sh").read_text(encoding="utf-8")
+            self.assertIn("ENVOY_BIN=", gw_script)
 
             # 3. K8s discovery mode renders ConfigMap and omits endpoints.yaml
             bundle_k8s = ws / "bundle_k8s"
