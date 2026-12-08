@@ -18,8 +18,10 @@
 - **三波 8K 突发长文冲击与 `512`-token 短文直通**：聚合拓扑短聊被砸出 **`2.36–2.46 s`** 尖峰；`2P2D` 稳住短聊 TBT P99 `53.86 ms`，但短聊在 Prefill 池排队至 `11.8–14.5 s`；启用上游原生 `prefix-based-pd-decider (promptTokens=512)` 后，短聊 TTFT P99 **暴降 98.34%（`14.52 s → 241.43 ms`，快 60 倍）**，NVLink/NIXL 硬件计数从 `70.5 GiB`（384 次）精准降至 **`48.0 GiB`（24 次，逐字节守恒）**，同时定量测出混批对短聊 TBT P99 的代价（`53.63 → 112.68 ms`）。
 - **全景动态闭环实测（7,575 条真实业务请求，0 意外错误，0 手工魔改 YAML）**：双周期潮汐 6 次零中断热切（假尖峰 0 误切）、故障注入 0.25 s 自动回滚 + 黑名单拦截 + 60.02 s TTL 过期自恢复（SHA-256 哈希链审计）、不停服 `2→4→2` 卡热扩缩容（429 清零、Batch Goodput 达 `6.04 req/s`）、GPU 3 热点绕行与摘除恢复（`75 → 2 → 0 → 75` / 300 条）。
 
-更多真机数据、生产部署指南与诚实工程边界见：
+更多真机数据、生产部署指南、接口与配置参考见：
 - **[生产环境部署与进阶运维指南（全新环境 & 存量老集群零停机渐进式接入）](docs/production-deployment_zh.md)**（[English](docs/production-deployment.md)）
+- **[开放接口、数据结构与二次开发文档](docs/api-reference_zh.md)**（[English](docs/api-reference.md)）
+- **[配置文件与配置项完整参考手册](docs/configuration-reference_zh.md)**（[English](docs/configuration-reference.md)）
 - **[全量真机基准测试与工程边界](docs/benchmarks_zh.md)**（[English](docs/benchmarks.md)）
 
 ---

@@ -142,7 +142,9 @@ Quick command summary:
 
 ## Documentation
 
-- **[Production Deployment & Operations Guide](docs/production-deployment.md)** — Greenfield onboarding, Brownfield zero-downtime progressive rollout (`observing_only` → `epp_routing_only` → `epp_full` → `engine_and_epp` → `full_topology`), Kubernetes CRDs, and SPI integration examples.
+- **[Production Deployment & Operations Guide](docs/production-deployment.md)** — Greenfield onboarding, Brownfield zero-downtime progressive rollout (`observing_only` → `epp_routing_only` → `epp_full` → `engine_and_epp` → `full_topology`), Kubernetes CRDs, and SPI integration overview.
+- **[API, Data Structures & Developer Reference](docs/api-reference.md)** — Complete definitions of all 5 SPI `Protocol`s, `ValueObject` data structures, Python SDKs, Go EPP plugin hooks, HTTP wire contract, and runnable developer examples.
+- **[Configuration Files & Schema Reference](docs/configuration-reference.md)** — Field-by-field reference for Objective JSON, Environment Profile JSON, Deployed Topology JSON, `epp_config.yaml`, `endpoints.yaml`, `vllm_launch_plan.json`, online `catalog.json`, telemetry formats, and K8s/Envoy manifests.
 - **[Real-GPU Benchmarks & Honest Boundaries](docs/benchmarks.md)** — Full RTX PRO 6000, H800 PCIe, and 4×A800 NV8 benchmark tables, NVLink/NIXL byte-exact accounting, and production caveats.
 
 ---

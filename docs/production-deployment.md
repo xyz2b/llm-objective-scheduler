@@ -2,6 +2,8 @@
 
 **English** | [中文指南](production-deployment_zh.md)
 
+> See also: [API, Data Structures & Developer Reference](api-reference.md) · [Configuration Files & Schema Reference](configuration-reference.md)
+
 This guide explains how to deploy **LLM Objective Scheduler** in real production environments — both for **Greenfield deployments** (a brand-new GPU cluster or newly onboarded model) and **Brownfield adoption** (attaching safely to an already-running vLLM / `llm-d` service with zero downtime).
 
 ---
@@ -28,7 +30,6 @@ Before searching parameters on a new GPU or model, collect a **4-anchor calibrat
      "version": 1,
      "profile_id": "qwen3-14b-h800-tp1",
      "model": {
-       "name": "qwen3-14b",
        "served_name": "qwen3-14b",
        "weights_path": "Qwen/Qwen3-14B",
        "architecture": "dense",
@@ -40,9 +41,9 @@ Before searching parameters on a new GPU or model, collect a **4-anchor calibrat
        "head_dim": 128
      },
      "gpu": {
-       "name": "NVIDIA H800 PCIe",
+       "name_match": "H800",
        "count": 1,
-       "vram_gb": 80,
+       "usable_vram_gib": 72.0,
        "cool_below_c": 60,
        "max_temp_c": 85,
        "min_sm_mhz": 950,

@@ -2,6 +2,8 @@
 
 [English Guide](production-deployment.md) | **中文指南**
 
+> 配套文档：[开放接口、数据结构与二次开发文档](api-reference_zh.md) · [配置文件与配置项完整参考手册](configuration-reference_zh.md)
+
 本文面向需要在真实生产环境中落地 **LLM Objective Scheduler** 的工程团队，分别覆盖 **全新环境部署（Greenfield，新卡 / 新模型 / 新集群）** 与 **存量老环境零停机渐进式接入（Brownfield，已在线跑着 vLLM / Envoy / K8s 的集群）**，以及如何通过 5 个标准 SPI 接口对接企业级可观测与扩缩容平台。
 
 ---
@@ -28,7 +30,6 @@
      "version": 1,
      "profile_id": "qwen3-14b-h800-tp1",
      "model": {
-       "name": "qwen3-14b",
        "served_name": "qwen3-14b",
        "weights_path": "Qwen/Qwen3-14B",
        "architecture": "dense",
@@ -40,9 +41,9 @@
        "head_dim": 128
      },
      "gpu": {
-       "name": "NVIDIA H800 PCIe",
+       "name_match": "H800",
        "count": 1,
-       "vram_gb": 80,
+       "usable_vram_gib": 72.0,
        "cool_below_c": 60,
        "max_temp_c": 85,
        "min_sm_mhz": 950,
