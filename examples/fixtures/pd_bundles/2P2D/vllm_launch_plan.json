@@ -1,0 +1,231 @@
+{
+  "model": "qwen3-32b",
+  "selection": "recommended",
+  "params": {
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 1024,
+    "kv_cache_dtype": "auto"
+  },
+  "profile": {
+    "version": 1,
+    "profile_id": "qwen3_32b_a800_tp1",
+    "model": {
+      "served_name": "qwen3-32b",
+      "weights_path": "Qwen/Qwen3-32B",
+      "architecture": "dense",
+      "max_model_len": 32768,
+      "num_heads": 64,
+      "num_kv_heads": 8,
+      "hidden_size": 5120,
+      "num_hidden_layers": 64,
+      "tool_call_parser": "hermes",
+      "reasoning_parser": "qwen3",
+      "default_chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "gpu": {
+      "count": 1,
+      "cool_below_c": 60,
+      "max_temp_c": 85,
+      "max_low_clock_samples": 3,
+      "name_match": "A800",
+      "interconnect": "nvlink",
+      "weight_gib": 61.02420997619629,
+      "min_sm_mhz": 1250
+    },
+    "baseline": {
+      "policy": "fcfs",
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 1024,
+      "kv_cache_dtype": "auto",
+      "tensor_parallel_size": 1
+    },
+    "cost_model": {
+      "path": "cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.cost-1b93998c48a2dc63bc93930002c7732961ef253ebc391b1b2c3629a9ebaf6d41.json",
+      "sha256": "1b93998c48a2dc63bc93930002c7732961ef253ebc391b1b2c3629a9ebaf6d41"
+    },
+    "path": "cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json",
+    "hardware_sha256": "f2ce7c5df78a28f244d413684acdb84394a5ad7745ac136ccc95564cd12d3cf8"
+  },
+  "expected_hardware": {
+    "kv_blocks": 776,
+    "block_size": 64,
+    "decode_capture_limit": 512,
+    "prefill_capture_limit": 512,
+    "attention_backend": "FLASH_ATTN",
+    "engine_id": "default",
+    "exact": true,
+    "source_config": [
+      8192,
+      1024
+    ]
+  },
+  "diff_from_default": {},
+  "num_replicas": 4,
+  "gpu_count": 4,
+  "replicas": [
+    {
+      "port": 8000,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "0",
+        "VLLM_NIXL_SIDE_CHANNEL_PORT": "8012"
+      },
+      "role": "prefill",
+      "expected_kv_blocks": 526,
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--kv-transfer-config",
+        "{\"kv_connector\": \"NixlConnector\", \"kv_role\": \"kv_producer\", \"kv_load_failure_policy\": \"fail\"}",
+        "--max-num-batched-tokens",
+        "8192",
+        "--max-num-seqs",
+        "1024"
+      ]
+    },
+    {
+      "port": 8001,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "1",
+        "VLLM_NIXL_SIDE_CHANNEL_PORT": "8013"
+      },
+      "role": "prefill",
+      "expected_kv_blocks": 526,
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8001",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--kv-transfer-config",
+        "{\"kv_connector\": \"NixlConnector\", \"kv_role\": \"kv_producer\", \"kv_load_failure_policy\": \"fail\"}",
+        "--max-num-batched-tokens",
+        "8192",
+        "--max-num-seqs",
+        "1024"
+      ]
+    },
+    {
+      "port": 8002,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "2",
+        "VLLM_NIXL_SIDE_CHANNEL_PORT": "8014"
+      },
+      "role": "decode",
+      "expected_kv_blocks": 526,
+      "sidecar_cmd": [
+        "pd-sidecar",
+        "--port=8010",
+        "--model-server-port=8002",
+        "--kv-connector=nixlv2",
+        "--secure-serving=false"
+      ],
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8002",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--kv-transfer-config",
+        "{\"kv_connector\": \"NixlConnector\", \"kv_role\": \"kv_consumer\", \"kv_load_failure_policy\": \"fail\"}",
+        "--max-num-batched-tokens",
+        "8192",
+        "--max-num-seqs",
+        "1024"
+      ]
+    },
+    {
+      "port": 8003,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "3",
+        "VLLM_NIXL_SIDE_CHANNEL_PORT": "8015"
+      },
+      "role": "decode",
+      "expected_kv_blocks": 526,
+      "sidecar_cmd": [
+        "pd-sidecar",
+        "--port=8011",
+        "--model-server-port=8003",
+        "--kv-connector=nixlv2",
+        "--secure-serving=false"
+      ],
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8003",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--kv-transfer-config",
+        "{\"kv_connector\": \"NixlConnector\", \"kv_role\": \"kv_consumer\", \"kv_load_failure_policy\": \"fail\"}",
+        "--max-num-batched-tokens",
+        "8192",
+        "--max-num-seqs",
+        "1024"
+      ]
+    }
+  ]
+}

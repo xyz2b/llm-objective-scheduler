@@ -1,0 +1,36 @@
+{
+  "name": "cluster_agent_prefix",
+  "description": "8 个会话各 6 轮，最小化 Agent 首 token 尾延迟。",
+  "model": "qwen3-32b",
+  "workload": {
+    "trace": "cluster_agent_prefix.jsonl"
+  },
+  "primary": {
+    "metric": "agent_ttft_ms_p99",
+    "direction": "minimize"
+  },
+  "classes": {
+    "agent": {
+      "priority": 0
+    }
+  },
+  "cluster": {
+    "replicas": 4,
+    "prefix_source": "approx_lru"
+  },
+  "constraints": [],
+  "search_space": {
+    "max_num_batched_tokens": [
+      1024,
+      8192
+    ],
+    "max_num_seqs": [
+      16
+    ],
+    "epp": {
+      "shed_profiles": [
+        "no_shed"
+      ]
+    }
+  }
+}

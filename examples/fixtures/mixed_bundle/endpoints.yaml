@@ -1,0 +1,25 @@
+endpoints:
+  - name: vllm-0
+    namespace: default
+    address: "127.0.0.1"
+    port: "8000"
+    labels:
+      llm-d.ai/engine-type: vllm
+  - name: vllm-1
+    namespace: default
+    address: "127.0.0.1"
+    port: "8001"
+    labels:
+      llm-d.ai/engine-type: vllm
+  - name: vllm-2
+    namespace: default
+    address: "127.0.0.1"
+    port: "8002"
+    labels:
+      llm-d.ai/engine-type: vllm
+  - name: vllm-3
+    namespace: default
+    address: "127.0.0.1"
+    port: "8003"
+    labels:
+      llm-d.ai/engine-type: vllm

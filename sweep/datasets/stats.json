@@ -1,0 +1,68 @@
+{
+  "seed": 206,
+  "model": "Qwen3-32B",
+  "tokenizer_sha256": {
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+  },
+  "datasets": {
+    "short": {
+      "count": 400,
+      "groups": {
+        "short": 400
+      },
+      "sha256": "6631e9934c8b6aed3db9d3424af9f843e065dc52b8db9d7178e51596e0765660",
+      "input_tokens": {
+        "p50": 256.0,
+        "p99": 256.0,
+        "min": 256,
+        "max": 256
+      },
+      "requested_output_tokens": {
+        "p50": 64.0,
+        "p99": 64.0,
+        "min": 64,
+        "max": 64
+      }
+    },
+    "long": {
+      "count": 400,
+      "groups": {
+        "long": 400
+      },
+      "sha256": "13ee69e66c40d769df516ae0b4c90f0170d8b63da157fdd9dee9f3db55f63dae",
+      "input_tokens": {
+        "p50": 4096.0,
+        "p99": 4096.0,
+        "min": 4096,
+        "max": 4096
+      },
+      "requested_output_tokens": {
+        "p50": 128.0,
+        "p99": 128.0,
+        "min": 128,
+        "max": 128
+      }
+    },
+    "mixed": {
+      "count": 400,
+      "groups": {
+        "long": 80,
+        "short": 320
+      },
+      "sha256": "1a620eb6ff964c294608baa88d4c3791c8bfcd7d25246a41793c062331112d54",
+      "input_tokens": {
+        "p50": 256.0,
+        "p99": 4096.0,
+        "min": 256,
+        "max": 4096
+      },
+      "requested_output_tokens": {
+        "p50": 64.0,
+        "p99": 128.0,
+        "min": 64,
+        "max": 128
+      }
+    }
+  }
+}

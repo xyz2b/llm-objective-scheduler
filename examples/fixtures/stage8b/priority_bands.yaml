@@ -1,0 +1,75 @@
+apiVersion: llm-d.ai/v1
+kind: EndpointPickerConfig
+featureGates:
+  - flowControl
+requestHandler:
+  propagatePriority: true
+plugins:
+  - name: approx-prefix-cache-producer
+    type: approx-prefix-cache-producer
+    parameters:
+      autoTune: false
+      blockSizeTokens: 64
+      lruCapacityPerServer: 31250
+      maxPrefixTokensToMatch: 32768
+  - name: queue-scorer
+    type: queue-scorer
+  - name: kv-cache-utilization-scorer
+    type: kv-cache-utilization-scorer
+  - name: prefix-cache-scorer
+    type: prefix-cache-scorer
+  - name: max-score-picker
+    type: max-score-picker
+  - name: concurrency-detector
+    type: concurrency-detector
+    parameters:
+      maxConcurrency: 11
+      concurrencyMode: requests
+  - name: file-discovery
+    type: file-discovery
+    parameters:
+      path: /etc/epp/endpoints.yaml
+      watchFile: true
+  - name: objective-classifier
+    type: objective-classifier
+    parameters:
+      classHeader: x-request-class
+      defaultClass: agent
+      classPriorities:
+        chat: 10
+        agent: 0
+        batch: -10
+      tokenThresholds:
+        shortMaxInputTokens: 512
+        longMinInputTokens: 2048
+  - name: objective-slo-admitter
+    type: objective-slo-admitter
+    parameters:
+      saturationDetectorRef: concurrency-detector
+      rules:
+        - class: batch
+          maxPriority: -1
+          kvUsageThreshold: 0.7
+          waitingQueueThreshold: 4
+          concurrencySaturationThreshold: 0.75
+schedulingProfiles:
+  - name: default
+    plugins:
+      - pluginRef: queue-scorer
+        weight: 2.0
+      - pluginRef: kv-cache-utilization-scorer
+        weight: 2.0
+      - pluginRef: prefix-cache-scorer
+        weight: 3.0
+      - pluginRef: max-score-picker
+flowControl:
+  saturationDetector:
+    pluginRef: concurrency-detector
+  priorityBands:
+    - priority: 10
+    - priority: 0
+    - priority: -10
+dataLayer:
+  discovery:
+    endpoints:
+      pluginRef: file-discovery

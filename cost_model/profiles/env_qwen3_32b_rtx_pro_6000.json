@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "profile_id": "qwen3-32b@rtx-pro-6000",
+  "model": {
+    "served_name": "qwen3-32b",
+    "weights_path": "Qwen/Qwen3-32B",
+    "architecture": "dense",
+    "max_model_len": 32768,
+    "tool_call_parser": "hermes",
+    "reasoning_parser": "qwen3",
+    "default_chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "gpu": {
+    "count": 1,
+    "cool_below_c": 60,
+    "max_temp_c": 85,
+    "max_low_clock_samples": 3,
+    "name_match": "RTX PRO 6000",
+    "min_sm_mhz": 2100
+  },
+  "baseline": {
+    "policy": "fcfs",
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 1024,
+    "kv_cache_dtype": "auto"
+  },
+  "cost_model": {
+    "path": "cost_model/profiles/qwen3_32b_rtx_pro_6000.json",
+    "sha256": "ba0bad5af87162b3caf71970c81d71f270c9d339cc9e4b655a46523bc0a6dbb5"
+  },
+  "hardware_table": {
+    "8192/1024": {
+      "kv_blocks": 1784,
+      "block_size": 64,
+      "decode_capture_limit": 512,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T113458221540Z-default"
+    },
+    "512/256": {
+      "kv_blocks": 1896,
+      "block_size": 64,
+      "decode_capture_limit": 256,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T144643298025Z-b512-s256"
+    },
+    "8192/32": {
+      "kv_blocks": 1888,
+      "block_size": 64,
+      "decode_capture_limit": 32,
+      "prefill_capture_limit": 64,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T130726325775Z-b8192-s32"
+    },
+    "1024/64": {
+      "kv_blocks": 1928,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T121626408218Z-b1024-s64"
+    },
+    "2048/64": {
+      "kv_blocks": 1928,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T122253072374Z-b2048-s64"
+    },
+    "4096/128": {
+      "kv_blocks": 1904,
+      "block_size": 64,
+      "decode_capture_limit": 128,
+      "prefill_capture_limit": 256,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261124T022932260190Z-b4096-s128"
+    },
+    "512/64": {
+      "kv_blocks": 1928,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T120954768950Z-b512-s64"
+    },
+    "4096/64": {
+      "kv_blocks": 1920,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T122918630742Z-b4096-s64"
+    },
+    "8192/8": {
+      "kv_blocks": 1896,
+      "block_size": 64,
+      "decode_capture_limit": 8,
+      "prefill_capture_limit": 16,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T124850601199Z-b8192-s8"
+    },
+    "8192/64": {
+      "kv_blocks": 1880,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T123544289772Z-b8192-s64"
+    },
+    "8192/16": {
+      "kv_blocks": 1896,
+      "block_size": 64,
+      "decode_capture_limit": 16,
+      "prefill_capture_limit": 32,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T125925514934Z-b8192-s16"
+    },
+    "8192/128": {
+      "kv_blocks": 1864,
+      "block_size": 64,
+      "decode_capture_limit": 128,
+      "prefill_capture_limit": 256,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T131421990544Z-b8192-s128"
+    },
+    "16384/64": {
+      "kv_blocks": 1680,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T124215875165Z-b16384-s64"
+    },
+    "8192/256": {
+      "kv_blocks": 1840,
+      "block_size": 64,
+      "decode_capture_limit": 256,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261123T132047660916Z-b8192-s256"
+    }
+  }
+}

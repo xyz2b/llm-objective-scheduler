@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "profile_id": "deepseek_v2_lite_a800_tp1",
+  "model": {
+    "served_name": "deepseek-v2-lite-chat",
+    "weights_path": "deepseek-ai/DeepSeek-V2-Lite-Chat",
+    "architecture": "moe",
+    "max_model_len": 16384,
+    "num_heads": 16,
+    "num_kv_heads": 16,
+    "hidden_size": 2048,
+    "num_hidden_layers": 27,
+    "num_experts": 64,
+    "top_k": 6,
+    "extra_serve_args": {
+      "attention_backend": "TRITON_MLA"
+    }
+  },
+  "gpu": {
+    "count": 1,
+    "cool_below_c": 60,
+    "max_temp_c": 85,
+    "max_low_clock_samples": 3,
+    "name_match": "A800",
+    "weight_gib": 29.255606651306152,
+    "min_sm_mhz": 1250
+  },
+  "baseline": {
+    "policy": "fcfs",
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 1024,
+    "kv_cache_dtype": "auto",
+    "tensor_parallel_size": 1
+  },
+  "cost_model": {
+    "path": "cost_model/profiles/a800_nv8/env_deepseek_v2_lite_a800_tp1.cost-d5e9bbd5da57b000947fc87f67137bd7b8d6efb3b7c941ce77aeb878ff319e20.json",
+    "sha256": "d5e9bbd5da57b000947fc87f67137bd7b8d6efb3b7c941ce77aeb878ff319e20"
+  },
+  "hardware_table": {
+    "8192/1024": {
+      "kv_blocks": 23921,
+      "block_size": 64,
+      "decode_capture_limit": 512,
+      "prefill_capture_limit": 512,
+      "attention_backend": "TRITON_MLA",
+      "engine_id": "default"
+    },
+    "512/64": {
+      "kv_blocks": 25088,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "TRITON_MLA",
+      "engine_id": "b512-s64"
+    },
+    "1024/64": {
+      "kv_blocks": 25088,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "TRITON_MLA",
+      "engine_id": "b1024-s64"
+    },
+    "4096/128": {
+      "kv_blocks": 24860,
+      "block_size": 64,
+      "decode_capture_limit": 128,
+      "prefill_capture_limit": 256,
+      "attention_backend": "TRITON_MLA",
+      "engine_id": "b4096-s128"
+    }
+  }
+}

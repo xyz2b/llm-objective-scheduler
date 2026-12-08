@@ -1,0 +1,26 @@
+{
+  "name": "不可行目标演示",
+  "description": "同时要求很短的首字等待与逐 token 间隔。",
+  "model": "qwen3-32b",
+  "workload": {
+    "name": "mixed",
+    "rate": 1.5,
+    "count": 250
+  },
+  "primary": {
+    "metric": "requests_s",
+    "direction": "maximize"
+  },
+  "constraints": [
+    {
+      "metric": "ttft_ms_p99",
+      "op": "<=",
+      "threshold": 400
+    },
+    {
+      "metric": "tbt_ms_p99",
+      "op": "<=",
+      "threshold": 80
+    }
+  ]
+}

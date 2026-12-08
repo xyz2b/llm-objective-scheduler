@@ -1,0 +1,66 @@
+{
+  "name": "cluster_mixed_slo",
+  "description": "在 Chat 多类别 SLO 与准入率保护下最大化 Batch 达标请求率。",
+  "model": "qwen3-32b",
+  "workload": {
+    "trace": "cluster_mixed_slo.jsonl"
+  },
+  "primary": {
+    "metric": "batch_goodput_rps",
+    "direction": "maximize"
+  },
+  "classes": {
+    "chat": {
+      "priority": 10,
+      "ttft_slo_ms": 1000,
+      "tpot_slo_ms": 160,
+      "sacrifice_order": 3
+    },
+    "agent": {
+      "priority": 0,
+      "ttft_slo_ms": 2500,
+      "tpot_slo_ms": 250,
+      "sacrifice_order": 2
+    },
+    "batch": {
+      "priority": -10,
+      "ttft_slo_ms": 4500,
+      "tpot_slo_ms": 500,
+      "sacrifice_order": 1
+    }
+  },
+  "cluster": {
+    "replicas": 4,
+    "prefix_source": "approx_lru"
+  },
+  "constraints": [
+    {
+      "metric": "chat_ttft_ms_p99",
+      "op": "<=",
+      "threshold": 1000,
+      "safety_margin": 0.1
+    },
+    {
+      "metric": "chat_tbt_ms_p99",
+      "op": "<=",
+      "threshold": 180,
+      "safety_margin": 0.1
+    },
+    {
+      "metric": "chat_admit_rate",
+      "op": ">=",
+      "threshold": 0.99,
+      "safety_margin": 0.005
+    }
+  ],
+  "search_space": {
+    "max_num_batched_tokens": [
+      512,
+      2048
+    ],
+    "max_num_seqs": [
+      8,
+      16
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "arch_params": {
+    "num_experts": 128,
+    "top_k": 8
+  },
+  "parallel": {
+    "tensor_parallel_size": 4,
+    "enable_expert_parallel": false
+  },
+  "coefficients": {
+    "pure_decode": {
+      "base": 5.537084268197872,
+      "moe_active_frac": 4.591204019930696,
+      "padded_tokens": 0.02275124224761643,
+      "kv_tokens_sum": 2.0805013948568793e-05
+    },
+    "prefill_or_mixed": {
+      "base": 11.210399469355922,
+      "num_decode_tokens": 0.0,
+      "num_prefill_tokens": 0.0,
+      "prefill_attn_area": 8.952003251985744e-06,
+      "kv_tokens_sum": 0.0002867912279211182,
+      "piecewise": 0.0,
+      "moe_active_frac": 12.68170213405628
+    }
+  },
+  "architecture": "moe"
+}

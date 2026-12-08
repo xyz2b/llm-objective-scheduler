@@ -1,0 +1,26 @@
+apiVersion: llm-d.ai/v1
+kind: InferenceObjective
+metadata:
+  name: chat
+spec:
+  poolRefs:
+    - name: qwen3-32b-pool
+  priority: 10
+---
+apiVersion: llm-d.ai/v1
+kind: InferenceObjective
+metadata:
+  name: agent
+spec:
+  poolRefs:
+    - name: qwen3-32b-pool
+  priority: 0
+---
+apiVersion: llm-d.ai/v1
+kind: InferenceObjective
+metadata:
+  name: batch
+spec:
+  poolRefs:
+    - name: qwen3-32b-pool
+  priority: -10

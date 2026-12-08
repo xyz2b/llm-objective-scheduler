@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "coefficients": {
+    "pure_decode": {
+      "base": 6.947691625406524,
+      "num_active_seqs": 0.08568682499067808,
+      "kv_tokens_sum": 2.188420624763401e-05
+    },
+    "prefill_or_mixed": {
+      "base": 0.9434857068166229,
+      "num_active_seqs": 0.016996078265601962,
+      "num_prefill_tokens": 0.003766979000739025,
+      "prefill_attn_area": 6.536023210016358e-06,
+      "kv_tokens_sum": 0.0,
+      "piecewise": 0.0
+    }
+  },
+  "architecture": "hybrid"
+}

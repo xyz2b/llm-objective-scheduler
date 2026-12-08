@@ -1,0 +1,97 @@
+apiVersion: llm-d.ai/v1
+kind: EndpointPickerConfig
+featureGates:
+  - flowControl
+requestHandler:
+  propagatePriority: false
+plugins:
+  - name: approx-prefix-cache-producer
+    type: approx-prefix-cache-producer
+    parameters:
+      autoTune: false
+      blockSizeTokens: 64
+      lruCapacityPerServer: 31250
+      maxPrefixTokensToMatch: 32768
+  - name: queue-scorer
+    type: queue-scorer
+  - name: kv-cache-utilization-scorer
+    type: kv-cache-utilization-scorer
+  - name: prefix-cache-scorer
+    type: prefix-cache-scorer
+  - name: max-score-picker
+    type: max-score-picker
+  - name: concurrency-detector
+    type: concurrency-detector
+    parameters:
+      maxConcurrency: 1024
+      concurrencyMode: requests
+  - name: metrics-data-source
+    type: metrics-data-source
+    parameters:
+      interval: "0.100000000s"
+  - name: core-metrics-extractor
+    type: core-metrics-extractor
+  - name: file-discovery
+    type: file-discovery
+    parameters:
+      path: endpoints.yaml
+      watchFile: true
+  - name: objective-classifier
+    type: objective-classifier
+    parameters:
+      classHeader: x-request-class
+      defaultClass: agent
+      classPriorities:
+        chat: 10
+        agent: 0
+        batch: -10
+      tokenThresholds:
+        shortMaxInputTokens: 512
+        longMinInputTokens: 2048
+  - name: always-disagg-pd-decider
+    type: always-disagg-pd-decider
+  - name: disagg-profile-handler
+    type: disagg-profile-handler
+    parameters:
+      deciders:
+        prefill: always-disagg-pd-decider
+  - name: prefill-filter
+    type: prefill-filter
+  - name: decode-filter
+    type: decode-filter
+schedulingProfiles:
+  - name: prefill
+    plugins:
+      - pluginRef: prefill-filter
+      - pluginRef: queue-scorer
+        weight: 2.0
+      - pluginRef: kv-cache-utilization-scorer
+        weight: 2.0
+      - pluginRef: prefix-cache-scorer
+        weight: 3.0
+      - pluginRef: max-score-picker
+  - name: decode
+    plugins:
+      - pluginRef: decode-filter
+      - pluginRef: queue-scorer
+        weight: 2.0
+      - pluginRef: kv-cache-utilization-scorer
+        weight: 2.0
+      - pluginRef: prefix-cache-scorer
+        weight: 3.0
+      - pluginRef: max-score-picker
+flowControl:
+  saturationDetector:
+    pluginRef: concurrency-detector
+  priorityBands:
+    - priority: 10
+    - priority: 0
+    - priority: -10
+dataLayer:
+  sources:
+    - pluginRef: metrics-data-source
+      extractors:
+        - pluginRef: core-metrics-extractor
+  discovery:
+    endpoints:
+      pluginRef: file-discovery

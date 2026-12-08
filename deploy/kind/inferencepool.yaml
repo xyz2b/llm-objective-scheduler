@@ -1,0 +1,14 @@
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: qwen3-32b-pool
+spec:
+  selector:
+    matchLabels:
+      app: vllm-qwen3-32b
+  targetPorts:
+    - number: 8000
+  endpointPickerRef:
+    name: epp-objective
+    port:
+      number: 9002

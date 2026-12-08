@@ -1,0 +1,22 @@
+{
+  "name": "均衡交互",
+  "description": "高并发下限制流式卡顿，并提高完成请求吞吐。",
+  "model": "qwen3-32b",
+  "workload": {
+    "name": "mixed",
+    "rate": 4.0,
+    "count": 250
+  },
+  "primary": {
+    "metric": "requests_s",
+    "direction": "maximize"
+  },
+  "constraints": [
+    {
+      "metric": "tbt_ms_p99",
+      "op": "<=",
+      "threshold": 300,
+      "safety_margin": 0.1
+    }
+  ]
+}

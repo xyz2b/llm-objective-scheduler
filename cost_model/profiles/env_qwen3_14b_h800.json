@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "profile_id": "qwen3-14b@h800",
+  "model": {
+    "served_name": "qwen3-14b",
+    "weights_path": "Qwen/Qwen3-14B",
+    "architecture": "dense",
+    "max_model_len": 32768,
+    "tool_call_parser": "hermes",
+    "reasoning_parser": "qwen3",
+    "default_chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "gpu": {
+    "count": 1,
+    "cool_below_c": 60,
+    "max_temp_c": 85,
+    "max_low_clock_samples": 3,
+    "name_match": "H800",
+    "min_sm_mhz": 950
+  },
+  "baseline": {
+    "policy": "fcfs",
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 1024,
+    "kv_cache_dtype": "auto"
+  },
+  "cost_model": {
+    "path": "cost_model/profiles/env_qwen3_14b_h800.cost-ef8d747e2bad5b92af6f4f316b208845fbf23e2756570553dad2bf36d752e8c6.json",
+    "sha256": "ef8d747e2bad5b92af6f4f316b208845fbf23e2756570553dad2bf36d752e8c6"
+  },
+  "hardware_table": {
+    "8192/1024": {
+      "kv_blocks": 4680,
+      "block_size": 64,
+      "decode_capture_limit": 512,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "default"
+    },
+    "512/64": {
+      "kv_blocks": 4920,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "b512-s64"
+    },
+    "1024/64": {
+      "kv_blocks": 4920,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "b1024-s64"
+    },
+    "4096/128": {
+      "kv_blocks": 4888,
+      "block_size": 64,
+      "decode_capture_limit": 128,
+      "prefill_capture_limit": 256,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "b4096-s128"
+    }
+  }
+}

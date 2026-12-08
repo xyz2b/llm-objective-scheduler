@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "coefficients": {
+    "pure_decode": {
+      "base": 45.155740640116925,
+      "padded_tokens": 0.07584832019549766,
+      "kv_tokens_sum": 0.0001767644529408743
+    },
+    "prefill_or_mixed": {
+      "base": 23.779811051383145,
+      "num_decode_tokens": 0.10484441466320599,
+      "num_prefill_tokens": 0.16096028800841572,
+      "prefill_attn_area": 6.692344905206151e-06,
+      "kv_tokens_sum": 0.0005158609286257691,
+      "piecewise": 10.929470441576509
+    }
+  }
+}

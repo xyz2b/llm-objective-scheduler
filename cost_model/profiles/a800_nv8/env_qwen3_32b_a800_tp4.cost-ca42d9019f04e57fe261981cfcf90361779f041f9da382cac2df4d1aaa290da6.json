@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "parallel": {
+    "tensor_parallel_size": 4
+  },
+  "coefficients": {
+    "pure_decode": {
+      "base": 15.209519381931772,
+      "padded_tokens": 0.15432866662597544,
+      "kv_tokens_sum": 0.0
+    },
+    "prefill_or_mixed": {
+      "base": 15.045017822047551,
+      "num_decode_tokens": 0.28822471593171406,
+      "num_prefill_tokens": 0.06470544904651633,
+      "prefill_attn_area": 1.3453381575527912e-05,
+      "kv_tokens_sum": 0.0,
+      "piecewise": 0.0
+    }
+  }
+}

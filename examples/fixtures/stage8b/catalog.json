@@ -1,0 +1,87 @@
+{
+  "current_regime": "light",
+  "plan_evidence": {
+    "bad_route": "故障注入，主动撤掉前缀权重以验证回滚",
+    "queue": "light 预搜 chat_ttft_ms_p99=156.87 ms，long_prefill 预搜 agent_ttft_ms_p99=2648.31 ms",
+    "prefix": "agent_prefix 预搜 agent_ttft_ms_p99=1434.02 ms",
+    "prefix_kv": "mixed_overload 预搜 chat_ttft_ms_p99=1278.48 ms"
+  },
+  "thresholds": {
+    "enter_overload_rps": 4.0,
+    "exit_overload_rps": 3.0,
+    "enter_concurrency": 32,
+    "exit_concurrency": 24,
+    "enter_shed_rate": 0.15,
+    "exit_shed_rate": 0.05,
+    "batch_share": 0.2,
+    "enter_prefix_reuse": 0.4,
+    "exit_prefix_reuse": 0.25,
+    "agent_share": 0.5,
+    "prefix_min_input": 512,
+    "prefix_max_output": 128,
+    "enter_long_ratio": 0.6,
+    "exit_long_ratio": 0.4,
+    "enter_long_rps": 2.0,
+    "exit_long_rps": 1.0
+  },
+  "policy": {
+    "confirm_windows": 2,
+    "cooldown_s": 60.0,
+    "observe_windows": 2,
+    "blacklist_ttl_s": 300.0,
+    "rollback_ttft_p99_ms": 3500.0,
+    "rollback_tbt_p99_ms": 180.0,
+    "rollback_error_rate": 0.05,
+    "rollback_degradation_pct": 20.0
+  },
+  "regime_plans": {
+    "light": {
+      "plan_id": "queue",
+      "topology_id": "qwen3_32b_a800_tp1",
+      "mutable_scope": "epp_routing_only",
+      "risk_tier": "routing_hot_reload",
+      "created_at": "2026-12-08T00:00:00+00:00",
+      "target_engine": null,
+      "rendered_epp_yaml": "apiVersion: llm-d.ai/v1\nkind: EndpointPickerConfig\nfeatureGates:\n  - flowControl\nrequestHandler:\n  propagatePriority: true\nplugins:\n  - name: approx-prefix-cache-producer\n    type: approx-prefix-cache-producer\n    parameters:\n      autoTune: false\n      blockSizeTokens: 64\n      lruCapacityPerServer: 31250\n      maxPrefixTokensToMatch: 32768\n  - name: queue-scorer\n    type: queue-scorer\n  - name: kv-cache-utilization-scorer\n    type: kv-cache-utilization-scorer\n  - name: prefix-cache-scorer\n    type: prefix-cache-scorer\n  - name: max-score-picker\n    type: max-score-picker\n  - name: concurrency-detector\n    type: concurrency-detector\n    parameters:\n      maxConcurrency: 8\n      concurrencyMode: requests\n  - name: metrics-data-source\n    type: metrics-data-source\n    parameters:\n      interval: \"0.100000000s\"\n  - name: core-metrics-extractor\n    type: core-metrics-extractor\n  - name: file-discovery\n    type: file-discovery\n    parameters:\n      path: /etc/epp/endpoints.yaml\n      watchFile: true\n  - name: objective-classifier\n    type: objective-classifier\n    parameters:\n      classHeader: x-request-class\n      defaultClass: agent\n      classPriorities:\n        chat: 10\n        agent: 0\n        batch: -10\n      tokenThresholds:\n        shortMaxInputTokens: 512\n        longMinInputTokens: 2048\n  - name: objective-slo-admitter\n    type: objective-slo-admitter\n    parameters:\n      saturationDetectorRef: concurrency-detector\n      rules:\n        - class: batch\n          maxPriority: -1\n          kvUsageThreshold: 0.55\n          waitingQueueThreshold: 2\n          concurrencySaturationThreshold: 0.6\n        - class: agent\n          maxPriority: 0\n          kvUsageThreshold: 0.92\n          waitingQueueThreshold: 16\n          concurrencySaturationThreshold: 0.95\nschedulingProfiles:\n  - name: default\n    plugins:\n      - pluginRef: queue-scorer\n        weight: 1\n      - pluginRef: max-score-picker\nflowControl:\n  saturationDetector:\n    pluginRef: concurrency-detector\n  priorityBands:\n    - priority: 10\n    - priority: 0\n    - priority: -10\ndataLayer:\n  sources:\n    - pluginRef: metrics-data-source\n      extractors:\n        - pluginRef: core-metrics-extractor\n  discovery:\n    endpoints:\n      pluginRef: file-discovery\n",
+      "rendered_endpoints_yaml": null,
+      "launch_plan": null,
+      "diff": {}
+    },
+    "agent_prefix": {
+      "plan_id": "prefix",
+      "topology_id": "qwen3_32b_a800_tp1",
+      "mutable_scope": "epp_routing_only",
+      "risk_tier": "routing_hot_reload",
+      "created_at": "2026-12-08T00:00:00+00:00",
+      "target_engine": null,
+      "rendered_epp_yaml": "apiVersion: llm-d.ai/v1\nkind: EndpointPickerConfig\nfeatureGates:\n  - flowControl\nrequestHandler:\n  propagatePriority: true\nplugins:\n  - name: approx-prefix-cache-producer\n    type: approx-prefix-cache-producer\n    parameters:\n      autoTune: false\n      blockSizeTokens: 64\n      lruCapacityPerServer: 31250\n      maxPrefixTokensToMatch: 32768\n  - name: queue-scorer\n    type: queue-scorer\n  - name: kv-cache-utilization-scorer\n    type: kv-cache-utilization-scorer\n  - name: prefix-cache-scorer\n    type: prefix-cache-scorer\n  - name: max-score-picker\n    type: max-score-picker\n  - name: concurrency-detector\n    type: concurrency-detector\n    parameters:\n      maxConcurrency: 8\n      concurrencyMode: requests\n  - name: metrics-data-source\n    type: metrics-data-source\n    parameters:\n      interval: \"0.100000000s\"\n  - name: core-metrics-extractor\n    type: core-metrics-extractor\n  - name: file-discovery\n    type: file-discovery\n    parameters:\n      path: /etc/epp/endpoints.yaml\n      watchFile: true\n  - name: objective-classifier\n    type: objective-classifier\n    parameters:\n      classHeader: x-request-class\n      defaultClass: agent\n      classPriorities:\n        chat: 10\n        agent: 0\n        batch: -10\n      tokenThresholds:\n        shortMaxInputTokens: 512\n        longMinInputTokens: 2048\n  - name: objective-slo-admitter\n    type: objective-slo-admitter\n    parameters:\n      saturationDetectorRef: concurrency-detector\n      rules:\n        - class: batch\n          maxPriority: -1\n          kvUsageThreshold: 0.55\n          waitingQueueThreshold: 2\n          concurrencySaturationThreshold: 0.6\n        - class: agent\n          maxPriority: 0\n          kvUsageThreshold: 0.92\n          waitingQueueThreshold: 16\n          concurrencySaturationThreshold: 0.95\nschedulingProfiles:\n  - name: default\n    plugins:\n      - pluginRef: queue-scorer\n        weight: 1\n      - pluginRef: kv-cache-utilization-scorer\n        weight: 1\n      - pluginRef: prefix-cache-scorer\n        weight: 6\n      - pluginRef: max-score-picker\nflowControl:\n  saturationDetector:\n    pluginRef: concurrency-detector\n  priorityBands:\n    - priority: 10\n    - priority: 0\n    - priority: -10\ndataLayer:\n  sources:\n    - pluginRef: metrics-data-source\n      extractors:\n        - pluginRef: core-metrics-extractor\n  discovery:\n    endpoints:\n      pluginRef: file-discovery\n",
+      "rendered_endpoints_yaml": null,
+      "launch_plan": null,
+      "diff": {}
+    },
+    "long_prefill": {
+      "plan_id": "queue",
+      "topology_id": "qwen3_32b_a800_tp1",
+      "mutable_scope": "epp_routing_only",
+      "risk_tier": "routing_hot_reload",
+      "created_at": "2026-12-08T00:00:00+00:00",
+      "target_engine": null,
+      "rendered_epp_yaml": "apiVersion: llm-d.ai/v1\nkind: EndpointPickerConfig\nfeatureGates:\n  - flowControl\nrequestHandler:\n  propagatePriority: true\nplugins:\n  - name: approx-prefix-cache-producer\n    type: approx-prefix-cache-producer\n    parameters:\n      autoTune: false\n      blockSizeTokens: 64\n      lruCapacityPerServer: 31250\n      maxPrefixTokensToMatch: 32768\n  - name: queue-scorer\n    type: queue-scorer\n  - name: kv-cache-utilization-scorer\n    type: kv-cache-utilization-scorer\n  - name: prefix-cache-scorer\n    type: prefix-cache-scorer\n  - name: max-score-picker\n    type: max-score-picker\n  - name: concurrency-detector\n    type: concurrency-detector\n    parameters:\n      maxConcurrency: 8\n      concurrencyMode: requests\n  - name: metrics-data-source\n    type: metrics-data-source\n    parameters:\n      interval: \"0.100000000s\"\n  - name: core-metrics-extractor\n    type: core-metrics-extractor\n  - name: file-discovery\n    type: file-discovery\n    parameters:\n      path: /etc/epp/endpoints.yaml\n      watchFile: true\n  - name: objective-classifier\n    type: objective-classifier\n    parameters:\n      classHeader: x-request-class\n      defaultClass: agent\n      classPriorities:\n        chat: 10\n        agent: 0\n        batch: -10\n      tokenThresholds:\n        shortMaxInputTokens: 512\n        longMinInputTokens: 2048\n  - name: objective-slo-admitter\n    type: objective-slo-admitter\n    parameters:\n      saturationDetectorRef: concurrency-detector\n      rules:\n        - class: batch\n          maxPriority: -1\n          kvUsageThreshold: 0.55\n          waitingQueueThreshold: 2\n          concurrencySaturationThreshold: 0.6\n        - class: agent\n          maxPriority: 0\n          kvUsageThreshold: 0.92\n          waitingQueueThreshold: 16\n          concurrencySaturationThreshold: 0.95\nschedulingProfiles:\n  - name: default\n    plugins:\n      - pluginRef: queue-scorer\n        weight: 1\n      - pluginRef: max-score-picker\nflowControl:\n  saturationDetector:\n    pluginRef: concurrency-detector\n  priorityBands:\n    - priority: 10\n    - priority: 0\n    - priority: -10\ndataLayer:\n  sources:\n    - pluginRef: metrics-data-source\n      extractors:\n        - pluginRef: core-metrics-extractor\n  discovery:\n    endpoints:\n      pluginRef: file-discovery\n",
+      "rendered_endpoints_yaml": null,
+      "launch_plan": null,
+      "diff": {}
+    },
+    "mixed_overload": {
+      "plan_id": "prefix_kv",
+      "topology_id": "qwen3_32b_a800_tp1",
+      "mutable_scope": "epp_routing_only",
+      "risk_tier": "routing_hot_reload",
+      "created_at": "2026-12-08T00:00:00+00:00",
+      "target_engine": null,
+      "rendered_epp_yaml": "apiVersion: llm-d.ai/v1\nkind: EndpointPickerConfig\nfeatureGates:\n  - flowControl\nrequestHandler:\n  propagatePriority: true\nplugins:\n  - name: approx-prefix-cache-producer\n    type: approx-prefix-cache-producer\n    parameters:\n      autoTune: false\n      blockSizeTokens: 64\n      lruCapacityPerServer: 31250\n      maxPrefixTokensToMatch: 32768\n  - name: queue-scorer\n    type: queue-scorer\n  - name: kv-cache-utilization-scorer\n    type: kv-cache-utilization-scorer\n  - name: prefix-cache-scorer\n    type: prefix-cache-scorer\n  - name: max-score-picker\n    type: max-score-picker\n  - name: concurrency-detector\n    type: concurrency-detector\n    parameters:\n      maxConcurrency: 8\n      concurrencyMode: requests\n  - name: metrics-data-source\n    type: metrics-data-source\n    parameters:\n      interval: \"0.100000000s\"\n  - name: core-metrics-extractor\n    type: core-metrics-extractor\n  - name: file-discovery\n    type: file-discovery\n    parameters:\n      path: /etc/epp/endpoints.yaml\n      watchFile: true\n  - name: objective-classifier\n    type: objective-classifier\n    parameters:\n      classHeader: x-request-class\n      defaultClass: agent\n      classPriorities:\n        chat: 10\n        agent: 0\n        batch: -10\n      tokenThresholds:\n        shortMaxInputTokens: 512\n        longMinInputTokens: 2048\n  - name: objective-slo-admitter\n    type: objective-slo-admitter\n    parameters:\n      saturationDetectorRef: concurrency-detector\n      rules:\n        - class: batch\n          maxPriority: -1\n          kvUsageThreshold: 0.55\n          waitingQueueThreshold: 2\n          concurrencySaturationThreshold: 0.6\n        - class: agent\n          maxPriority: 0\n          kvUsageThreshold: 0.92\n          waitingQueueThreshold: 16\n          concurrencySaturationThreshold: 0.95\nschedulingProfiles:\n  - name: default\n    plugins:\n      - pluginRef: kv-cache-utilization-scorer\n        weight: 1\n      - pluginRef: prefix-cache-scorer\n        weight: 0.5\n      - pluginRef: max-score-picker\nflowControl:\n  saturationDetector:\n    pluginRef: concurrency-detector\n  priorityBands:\n    - priority: 10\n    - priority: 0\n    - priority: -10\ndataLayer:\n  sources:\n    - pluginRef: metrics-data-source\n      extractors:\n        - pluginRef: core-metrics-extractor\n  discovery:\n    endpoints:\n      pluginRef: file-discovery\n",
+      "rendered_endpoints_yaml": null,
+      "launch_plan": null,
+      "diff": {}
+    }
+  }
+}

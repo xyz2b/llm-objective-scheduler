@@ -1,0 +1,84 @@
+{
+  "model": "qwen3-32b",
+  "output": "results/2026-11-23_stage1",
+  "grid": [
+    {
+      "id": "default",
+      "params": {}
+    }
+  ],
+  "tasks": [
+    {
+      "phase": "calibration",
+      "workload": "short",
+      "rate": 4,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "short",
+      "rate": 8,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "short",
+      "rate": 16,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "short",
+      "rate": 24,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "long",
+      "rate": 0.5,
+      "duration": 75
+    },
+    {
+      "phase": "calibration",
+      "workload": "long",
+      "rate": 1,
+      "duration": 75
+    },
+    {
+      "phase": "calibration",
+      "workload": "long",
+      "rate": 2,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "long",
+      "rate": 4,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "mixed",
+      "rate": 2,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "mixed",
+      "rate": 4,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "mixed",
+      "rate": 8,
+      "count": 150
+    },
+    {
+      "phase": "calibration",
+      "workload": "mixed",
+      "rate": 12,
+      "count": 150
+    }
+  ]
+}

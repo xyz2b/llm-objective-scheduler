@@ -1,0 +1,74 @@
+{
+  "topology_id": "qwen3_32b_a800_tp1",
+  "mutable_scope": "engine_and_epp",
+  "version": 1,
+  "current_epp": {
+    "routing_mode": "epp",
+    "class_priorities": {
+      "chat": 10,
+      "agent": 0,
+      "batch": -10
+    },
+    "default_class": "agent",
+    "short_max_input_tokens": 512,
+    "long_min_input_tokens": 2048,
+    "propagate_priority": true,
+    "w_prefix": 2.0,
+    "w_queue": 2.0,
+    "w_kv": 5.0,
+    "w_running": 0.0,
+    "match_length_weight": 0.0,
+    "match_length_scale_tokens": 8192,
+    "prefix_source": "approx_lru",
+    "lru_capacity_per_server": 31250,
+    "max_concurrency": 8,
+    "shed_enabled": true,
+    "shed_rules": [
+      {
+        "req_class": "batch",
+        "max_priority": -1,
+        "kv_usage_threshold": 0.55,
+        "waiting_queue_threshold": 2,
+        "concurrency_saturation_threshold": 0.6
+      },
+      {
+        "req_class": "agent",
+        "max_priority": 0,
+        "kv_usage_threshold": 0.92,
+        "waiting_queue_threshold": 16,
+        "concurrency_saturation_threshold": 0.95
+      }
+    ]
+  },
+  "profile_path": "cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json",
+  "extra_profiles": [],
+  "gpu_count": 4,
+  "interconnect": null,
+  "max_tp_domain": null,
+  "pd_supported": true,
+  "deployment_mode": "cluster_aggregated",
+  "replicas": 4,
+  "tp": 1,
+  "dp": 1,
+  "ep": false,
+  "prefill_replicas": null,
+  "decode_replicas": null,
+  "current_engine": {
+    "max_num_batched_tokens": 256,
+    "max_num_seqs": 8,
+    "policy": "priority",
+    "kv_cache_dtype": "auto"
+  },
+  "pd_kv_blocks": null,
+  "kv_bytes_per_token": null,
+  "nixl_ctrl_ms": 63.51,
+  "nixl_bw_gb_s": 20.59,
+  "gateway_overhead_ms": 106.97507977828292,
+  "metrics_scrape_interval_s": 0.1,
+  "flow_control": true,
+  "groups": null,
+  "links": null,
+  "endpoints_path": "/etc/epp/endpoints.yaml",
+  "epp_template": null,
+  "endpoint_template": []
+}

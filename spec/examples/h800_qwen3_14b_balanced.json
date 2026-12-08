@@ -1,0 +1,22 @@
+{
+  "name": "H800 qwen3-14b 高并发均衡吞吐",
+  "description": "使用负载探测冻结的到达率和流式延迟上限。",
+  "model": "qwen3-14b",
+  "workload": {
+    "name": "mixed",
+    "rate": 18.0,
+    "count": 250
+  },
+  "primary": {
+    "metric": "requests_s",
+    "direction": "maximize"
+  },
+  "constraints": [
+    {
+      "metric": "tbt_ms_p99",
+      "op": "<=",
+      "threshold": 230,
+      "safety_margin": 0.1
+    }
+  ]
+}

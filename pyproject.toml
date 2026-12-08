@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-objective-scheduler"
+version = "2.0.0"
+description = "Objective-driven tuning, routing, P/D disaggregation, and closed-loop control plane for unmodified vLLM and llm-d EPP."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+keywords = ["llm", "vllm", "inference", "scheduling", "llm-d", "prefill-decode-disaggregation", "slo", "simulator"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Distributed Computing",
+]
+# Core simulator, cost model, search, apply, and control_loop use Python stdlib only.
+dependencies = []
+
+[project.optional-dependencies]
+bench = ["aiohttp>=3.9"]
+plot = ["matplotlib>=3.8", "PyYAML>=6.0"]
+all = ["aiohttp>=3.9", "matplotlib>=3.8", "PyYAML>=6.0"]
+
+[project.scripts]
+llm-obj-search = "search.cli:main"
+llm-obj-apply = "apply.cli:main"
+llm-obj-control = "control_loop.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["spec*", "cost_model*", "simulator*", "search*", "apply*", "observer*", "bench*", "sweep*", "control_loop*"]

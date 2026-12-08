@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "profile_id": "qwen3_30b_a3b_a800_tp4_ep",
+  "model": {
+    "served_name": "qwen3-30b-a3b",
+    "weights_path": "Qwen/Qwen3-30B-A3B",
+    "architecture": "moe",
+    "max_model_len": 32768,
+    "num_heads": 32,
+    "num_kv_heads": 4,
+    "hidden_size": 2048,
+    "num_hidden_layers": 48,
+    "tool_call_parser": "hermes",
+    "reasoning_parser": "qwen3",
+    "default_chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "num_experts": 128,
+    "top_k": 8
+  },
+  "gpu": {
+    "count": 4,
+    "cool_below_c": 60,
+    "max_temp_c": 85,
+    "max_low_clock_samples": 3,
+    "name_match": "A800",
+    "interconnect": "nvlink",
+    "weight_gib": 56.87051010131836,
+    "min_sm_mhz": 1250
+  },
+  "baseline": {
+    "policy": "fcfs",
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 1024,
+    "kv_cache_dtype": "auto",
+    "tensor_parallel_size": 4,
+    "enable_expert_parallel": true
+  },
+  "cost_model": {
+    "path": "cost_model/profiles/a800_nv8/env_qwen3_30b_a3b_a800_tp4_ep.cost-1c1237ba2b1c5411f9bdd4009795ca63b639b0dcf203e5be3c48c675499adbe7.json",
+    "sha256": "1c1237ba2b1c5411f9bdd4009795ca63b639b0dcf203e5be3c48c675499adbe7"
+  },
+  "hardware_table": {
+    "8192/1024": {
+      "kv_blocks": 39488,
+      "block_size": 64,
+      "decode_capture_limit": 512,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "default"
+    },
+    "512/64": {
+      "kv_blocks": 42240,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "b512-s64"
+    },
+    "1024/64": {
+      "kv_blocks": 41984,
+      "block_size": 64,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "b1024-s64"
+    },
+    "4096/128": {
+      "kv_blocks": 41600,
+      "block_size": 64,
+      "decode_capture_limit": 128,
+      "prefill_capture_limit": 256,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "b4096-s128"
+    }
+  }
+}

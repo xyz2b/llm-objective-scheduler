@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "profile_id": "qwen3.5-4b@rtx-pro-6000",
+  "model": {
+    "served_name": "qwen3.5-4b",
+    "weights_path": "Qwen/Qwen3.5-4B",
+    "architecture": "hybrid",
+    "max_model_len": 32768,
+    "tool_call_parser": "qwen3_coder",
+    "reasoning_parser": "qwen3",
+    "default_chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "hybrid_align_tokens": 576
+  },
+  "gpu": {
+    "count": 1,
+    "cool_below_c": 60,
+    "max_temp_c": 85,
+    "max_low_clock_samples": 3,
+    "name_match": "RTX PRO 6000",
+    "min_sm_mhz": 2100
+  },
+  "baseline": {
+    "policy": "fcfs",
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 1024,
+    "kv_cache_dtype": "auto"
+  },
+  "cost_model": {
+    "path": "cost_model/profiles/qwen35_4b_v2.json",
+    "sha256": "eda5b248543c8a8867c21e4bb48337a31511c3e586d85755fa435408824200a0"
+  },
+  "hardware_table": {
+    "1024/256": {
+      "kv_blocks": 4656,
+      "block_size": 576,
+      "decode_capture_limit": 256,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261124T031159228061Z-pilot-b1024-s256"
+    },
+    "8192/1024": {
+      "kv_blocks": 4365,
+      "block_size": 576,
+      "decode_capture_limit": 512,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261124T030846332050Z-default-4b"
+    },
+    "1024/32": {
+      "kv_blocks": 4695,
+      "block_size": 576,
+      "decode_capture_limit": 32,
+      "prefill_capture_limit": 64,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261124T031034904152Z-pilot-b1024-s32"
+    },
+    "8192/256": {
+      "kv_blocks": 4652,
+      "block_size": 576,
+      "decode_capture_limit": 256,
+      "prefill_capture_limit": 512,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261124T031439766606Z-pilot-b8192-s256"
+    },
+    "8192/32": {
+      "kv_blocks": 4691,
+      "block_size": 576,
+      "decode_capture_limit": 32,
+      "prefill_capture_limit": 64,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "20261124T031320486700Z-pilot-b8192-s32"
+    },
+    "8192/64": {
+      "kv_blocks": 4685,
+      "block_size": 576,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "hybrid8192"
+    },
+    "32768/64": {
+      "kv_blocks": 4506,
+      "block_size": 576,
+      "decode_capture_limit": 64,
+      "prefill_capture_limit": 128,
+      "attention_backend": "FLASH_ATTN",
+      "engine_id": "hybrid32768"
+    }
+  }
+}

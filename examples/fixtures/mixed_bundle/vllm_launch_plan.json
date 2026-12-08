@@ -1,0 +1,212 @@
+{
+  "model": "qwen3-32b",
+  "selection": "recommended",
+  "params": {
+    "max_num_batched_tokens": 512,
+    "max_num_seqs": 16,
+    "kv_cache_dtype": "auto",
+    "scheduling_policy": "priority"
+  },
+  "profile": {
+    "version": 1,
+    "profile_id": "qwen3-32b@rtx-pro-6000",
+    "model": {
+      "served_name": "qwen3-32b",
+      "weights_path": "Qwen/Qwen3-32B",
+      "architecture": "dense",
+      "max_model_len": 32768,
+      "tool_call_parser": "hermes",
+      "reasoning_parser": "qwen3",
+      "default_chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "gpu": {
+      "count": 1,
+      "cool_below_c": 60,
+      "max_temp_c": 85,
+      "max_low_clock_samples": 3,
+      "name_match": "RTX PRO 6000",
+      "min_sm_mhz": 2100
+    },
+    "baseline": {
+      "policy": "fcfs",
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 1024,
+      "kv_cache_dtype": "auto"
+    },
+    "cost_model": {
+      "path": "cost_model/profiles/qwen3_32b_rtx_pro_6000.json",
+      "sha256": "ba0bad5af87162b3caf71970c81d71f270c9d339cc9e4b655a46523bc0a6dbb5"
+    },
+    "path": "cost_model/profiles/env_qwen3_32b_rtx_pro_6000.json",
+    "hardware_sha256": "bdec3048df196689b02ed2d4840891549d0943a6f4385f5ec5e2ad051e253aa5"
+  },
+  "expected_hardware": {
+    "kv_blocks": 1928,
+    "block_size": 64,
+    "decode_capture_limit": 16,
+    "prefill_capture_limit": 32,
+    "attention_backend": "FLASH_ATTN",
+    "engine_id": "20261123T120954768950Z-b512-s64",
+    "exact": false,
+    "source_config": [
+      512,
+      64
+    ]
+  },
+  "diff_from_default": {
+    "max_num_batched_tokens": [
+      8192,
+      512
+    ],
+    "max_num_seqs": [
+      1024,
+      16
+    ],
+    "scheduling_policy": [
+      "fcfs",
+      "priority"
+    ]
+  },
+  "num_replicas": 4,
+  "gpu_count": 4,
+  "replicas": [
+    {
+      "port": 8000,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "0"
+      },
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--max-num-batched-tokens",
+        "512",
+        "--max-num-seqs",
+        "16",
+        "--scheduling-policy",
+        "priority"
+      ]
+    },
+    {
+      "port": 8001,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "1"
+      },
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8001",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--max-num-batched-tokens",
+        "512",
+        "--max-num-seqs",
+        "16",
+        "--scheduling-policy",
+        "priority"
+      ]
+    },
+    {
+      "port": 8002,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "2"
+      },
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8002",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--max-num-batched-tokens",
+        "512",
+        "--max-num-seqs",
+        "16",
+        "--scheduling-policy",
+        "priority"
+      ]
+    },
+    {
+      "port": 8003,
+      "env": {
+        "CUDA_VISIBLE_DEVICES": "3"
+      },
+      "cmd": [
+        "/opt/vllm-lab/.venv/bin/vllm",
+        "serve",
+        "Qwen/Qwen3-32B",
+        "--served-model-name",
+        "qwen3-32b",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8003",
+        "--max-model-len",
+        "32768",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser",
+        "hermes",
+        "--reasoning-parser",
+        "qwen3",
+        "--default-chat-template-kwargs",
+        "{\"enable_thinking\":false}",
+        "--kv-cache-dtype",
+        "auto",
+        "--max-num-batched-tokens",
+        "512",
+        "--max-num-seqs",
+        "16",
+        "--scheduling-policy",
+        "priority"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "流畅流式对话",
+  "description": "限制流式卡顿并缩短P99 首字等待。",
+  "model": "qwen3-32b",
+  "workload": {
+    "name": "mixed",
+    "rate": 1.5,
+    "count": 250
+  },
+  "primary": {
+    "metric": "ttft_ms_p99",
+    "direction": "minimize"
+  },
+  "constraints": [
+    {
+      "metric": "tbt_ms_p99",
+      "op": "<=",
+      "threshold": 150,
+      "safety_margin": 0.1
+    },
+    {
+      "metric": "ttft_ms_p99",
+      "op": "<=",
+      "threshold": 2000
+    }
+  ]
+}

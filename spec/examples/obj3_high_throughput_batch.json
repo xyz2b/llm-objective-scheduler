@@ -1,0 +1,21 @@
+{
+  "name": "高压批处理",
+  "description": "在首字时限内提高输出 token 吞吐。",
+  "model": "qwen3-32b",
+  "workload": {
+    "name": "mixed",
+    "rate": 4.0,
+    "count": 250
+  },
+  "primary": {
+    "metric": "output_tokens_s",
+    "direction": "maximize"
+  },
+  "constraints": [
+    {
+      "metric": "ttft_ms_p99",
+      "op": "<=",
+      "threshold": 8000
+    }
+  ]
+}
