@@ -110,9 +110,9 @@ flowchart TB
 ```bash
 llm-obj-ctl plan \
   --objective spec/examples/obj1_smooth_chat.json \
-  --profile cost_model/profiles/a800_nv8/env_qwen3_30b_a3b_a800_tp1.json \
-  --extra-profiles cost_model/profiles/a800_nv8/env_qwen3_30b_a3b_a800_tp4.json \
-                   cost_model/profiles/a800_nv8/env_qwen3_30b_a3b_a800_tp4_ep.json \
+  --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
+  --extra-profiles cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp2.json \
+                   cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp4.json \
   --gpu-count 4 --interconnect nvlink \
   --out ./parallel_bundle
 ```
