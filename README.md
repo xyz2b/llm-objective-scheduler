@@ -1,5 +1,6 @@
 # LLM Objective Scheduler
 
+[![CI](https://github.com/xyz2b/llm-objective-scheduler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyz2b/llm-objective-scheduler/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB.svg)](pyproject.toml)
 [![Go](https://img.shields.io/badge/Go-EPP_Plugins-00ADD8.svg)](epp_plugins/)
@@ -74,7 +75,7 @@ Validated end-to-end across **3 NVIDIA GPU generations** (RTX PRO 6000 Blackwell
 The entire core stack (`spec`, `cost_model`, `simulator`, `search`, `apply`, `control_loop`) runs on **pure Python 3.12 standard library** — no GPU or third-party packages required to run the quickstarts.
 
 ```bash
-git clone <your-repo-url> llm-objective-scheduler
+git clone https://github.com/xyz2b/llm-objective-scheduler.git
 cd llm-objective-scheduler
 
 # 1. Single-GPU multi-objective search (Smooth Chat vs High-Throughput Batch on Qwen3-32B)
