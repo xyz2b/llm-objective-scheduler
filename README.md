@@ -13,6 +13,10 @@ An **objective-driven tuning, routing, Prefill/Decode (P/D) disaggregation, and 
 
 Instead of hand-tuning `max_num_batched_tokens`, `max_num_seqs`, TP/DP/EP parallelism, P/D split ratios, and EPP scorer/admission YAML by trial and error, operators declare **high-level workload SLO objectives** (e.g., *"Maximize throughput subject to Chat TTFT P99 ≤ 1 s and ITL P99 ≤ 100 ms"*). The control plane simulates candidates in milliseconds using physics-informed, hardware-calibrated cost models, synthesizes production configs, and closes the loop with daily offline approval + real-time online hot-reload, auto-rollback, and scale-out signaling.
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="LLM Objective Scheduler 24-second CLI demo" width="880" />
+</p>
+
 ---
 
 ## Highlights & Real-GPU Validation

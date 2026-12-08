@@ -6,6 +6,10 @@
 
 运维只需声明业务 SLO 目标（主目标 + 逐类别 TTFT/ITL/吞吐约束），系统即可基于物理灰盒成本模型与离散事件模拟器，在秒级内自动搜索**引擎参数（`max_num_batched_tokens` / `max_num_seqs` / `policy`）、多卡并行拓扑（`TP / DP / EP`）、P/D 分离配比与短文直通阈值、以及 EPP 路由权重与分级准入规则**，并形成“离线按日归档审批 + 在线滞回热切、自动回滚、防篡改审计链与扩容协同”的完整工程闭环。
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="LLM Objective Scheduler 24 秒终端演示" width="880" />
+</p>
+
 ---
 
 ## 核心真机实测成果
