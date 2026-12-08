@@ -19,26 +19,25 @@
 - **全景动态闭环实测（7,575 条真实业务请求，0 意外错误，0 手工魔改 YAML）**：双周期潮汐 6 次零中断热切（假尖峰 0 误切）、故障注入 0.25 s 自动回滚 + 黑名单拦截 + 60.02 s TTL 过期自恢复（SHA-256 哈希链审计）、不停服 `2→4→2` 卡热扩缩容（429 清零、Batch Goodput 达 `6.04 req/s`）、GPU 3 热点绕行与摘除恢复（`75 → 2 → 0 → 75` / 300 条）。
 
 更多真机数据、生产部署指南、接口与配置参考见：
-- **[生产环境部署与进阶运维指南（全新环境 & 存量老集群零停机渐进式接入）](docs/production-deployment_zh.md)**（[English](docs/production-deployment.md)）
+- **[生产环境快速落地与部署指南（一键安装 + `llm-obj-ctl` 全新环境 / 老环境零停机接入）](docs/production-deployment_zh.md)**（[English](docs/production-deployment.md)）
 - **[开放接口、数据结构与二次开发文档](docs/api-reference_zh.md)**（[English](docs/api-reference.md)）
 - **[配置文件与配置项完整参考手册](docs/configuration-reference_zh.md)**（[English](docs/configuration-reference.md)）
 - **[全量真机基准测试与工程边界](docs/benchmarks_zh.md)**（[English](docs/benchmarks.md)）
 
 ---
 
-## 3 分钟零 GPU 快速上手
-
-核心模块（`spec`、`cost_model`、`simulator`、`search`、`apply`、`control_loop`）仅依赖 **Python 3.12 + NumPy**，无需 GPU 即可直接运行：
+## 1 分钟一键安装与上手
 
 ```bash
-pip install -e .
-# 1. 单卡多目标自动搜参（流畅对话 vs 批处理吞吐）
+# 一键安装 Python 环境、llm-obj-ctl 运维命令与 epp-objective 网关二进制，并自动环境体检
+./scripts/install.sh && source .venv/bin/activate
+
+# 查看内置 10 份 GPU/模型标定档案
+llm-obj-ctl profiles
+
+# 3 个零 GPU 演示脚本（单卡多目标 / 4×A800 P-D 与短文直通 / 在线热切与哈希链审计）
 python3 examples/quickstart_single_gpu.py
-
-# 2. 4×A800 P/D 分离与 512-token 短文直通权衡模拟
 python3 examples/quickstart_4gpu_pd.py
-
-# 3. 在线负载识别、原子热切、自动回滚与 SHA-256 审计哈希链演练
 python3 examples/quickstart_online_control.py
 ```
 

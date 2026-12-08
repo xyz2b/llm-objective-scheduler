@@ -1,315 +1,266 @@
-# Production Deployment & Operations Guide
+# Production Deployment Playbook
 
 **English** | [中文指南](production-deployment_zh.md)
 
-> See also: [API, Data Structures & Developer Reference](api-reference.md) · [Configuration Files & Schema Reference](configuration-reference.md)
+> Deep references: [Configuration Files & Schema Reference](configuration-reference.md) · [API, Data Structures & Developer Reference](api-reference.md) · [Real-GPU Benchmarks](benchmarks.md)
 
-This guide explains how to deploy **LLM Objective Scheduler** in real production environments — both for **Greenfield deployments** (a brand-new GPU cluster or newly onboarded model) and **Brownfield adoption** (attaching safely to an already-running vLLM / `llm-d` service with zero downtime).
-
----
-
-## Choosing Your Path
-
-| Starting Point | Recommended Path | First Step |
-|---|---|---|
-| **Greenfield** (new GPU type, new model, or fresh cluster) | Calibrate → Search → Render Bundle → Deploy → Enable Control Loop | [Part 1: Greenfield Deployment](#part-1-greenfield-deployment-new-environment) |
-| **Brownfield** (existing vLLM / Envoy / K8s cluster serving live traffic) | Start in `observing_only` → unlock `mutable_scope` tier by tier (`epp_routing_only` → `epp_full` → `engine_and_epp` → `full_topology`) | [Part 2: Brownfield Adoption](#part-2-brownfield-adoption-existing-cluster) |
-| **Custom Enterprise Stack** (Prometheus/ClickHouse, ArgoCD, Slack, Dynamo/HPA) | Implement the 5 strongly-typed SPI `Protocol`s in `control_loop/interfaces.py` | [Part 3: Custom SPI Integrations](#part-3-extending-via-spi-interfaces) |
+This playbook is written in the **exact chronological order** an SRE / MLOps engineer follows to get **LLM Objective Scheduler** running in production — with a one-command installer (`./scripts/install.sh`) and a single unified operator CLI (`llm-obj-ctl`) so you do not have to hand-write JSON files or copy-paste vLLM flags.
 
 ---
 
-## Part 1: Greenfield Deployment (New Environment)
+## 30-Second Overview
 
-### Step 1 · Calibrate Your GPU & Model Profile
-
-Before searching parameters on a new GPU or model, collect a **4-anchor calibration profile** using our zero-kernel-modification `observer/` plugin (takes ~6–10 minutes on 1 GPU; no changes to vLLM source code).
-
-1. **Create a metadata JSON (`my_meta.json`)** describing your model architecture, GPU hardware, and default vLLM baseline (see `cost_model/profiles/env_qwen3_14b_h800.json` for a complete template):
-   ```json
-   {
-     "version": 1,
-     "profile_id": "qwen3-14b-h800-tp1",
-     "model": {
-       "served_name": "qwen3-14b",
-       "weights_path": "Qwen/Qwen3-14B",
-       "architecture": "dense",
-       "max_model_len": 32768,
-       "num_hidden_layers": 40,
-       "num_heads": 40,
-       "num_kv_heads": 8,
-       "hidden_size": 5120,
-       "head_dim": 128
-     },
-     "gpu": {
-       "name_match": "H800",
-       "count": 1,
-       "usable_vram_gib": 72.0,
-       "cool_below_c": 60,
-       "max_temp_c": 85,
-       "min_sm_mhz": 950,
-       "max_low_clock_samples": 3
-     },
-     "baseline": {
-       "max_num_batched_tokens": 8192,
-       "max_num_seqs": 1024,
-       "kv_cache_dtype": "auto",
-       "policy": "fcfs"
-     }
-   }
-   ```
-
-2. **Preview and run 4-anchor calibration** on a GPU host running `vLLM 0.34.0`:
-   ```bash
-   # Preview exact vLLM + observer + benchmark commands without touching GPUs
-   python3 -m cost_model.calibrate_profile \
-     --run-cloud --meta my_meta.json \
-     --workdir ./calib_run --out cost_model/profiles/my_env.json \
-     --gpu-ids 0 --dry-run
-
-   # Execute calibration on the GPU host (remove --dry-run)
-   LLM_LAB_DIR=/opt/vllm-lab python3 -m cost_model.calibrate_profile \
-     --run-cloud --meta my_meta.json \
-     --workdir ./calib_run --out cost_model/profiles/my_env.json \
-     --gpu-ids 0 --rates 12 --count 32
-   ```
-   > Already have vLLM `service.log` + `observer` `iterations.jsonl` + `gpu.csv` collected separately? Fit offline with:
-   > ```bash
-   > python3 -m cost_model.calibrate_profile \
-   >   --from-traces --meta my_meta.json \
-   >   --traces ./calib_run/default ./calib_run/b512-s32 ./calib_run/b1024-s64 ./calib_run/b4096-s128 \
-   >   --out cost_model/profiles/my_env.json
-   > ```
-   The calibrator automatically runs leave-one-out cross-validation to select the optimal `prefill_ridge` and `mixed_graph_term` (`piecewise` vs `eager`), refuses collapsed prefill slopes, and writes a SHA-256-locked `EnvironmentProfile` + `CostModel` pair.
-
----
-
-### Step 2 · Declare Your Workload SLO Objective
-
-Write a declarative JSON file (see `spec/examples/` for ready-to-edit templates):
-
-- **Single-GPU**: `spec/examples/obj1_smooth_chat.json`, `obj2_balanced_interactive.json`, `obj3_high_throughput_batch.json`
-- **Multi-class Cluster / P/D**: `spec/examples/cluster_mixed_slo.json`
-
-Key optional knobs for 4-GPU+ clusters in `objective.json`:
-```json
-{
-  "cluster": {
-    "replicas": 4,
-    "mode": "auto",
-    "pd_kv_blocks": 526,
-    "pd_decode_overhead_ms": 10.0,
-    "gateway_overhead_ms": 107.0,
-    "metrics_scrape_interval_s": 0.1,
-    "flow_control": true
-  },
-  "search_space": {
-    "max_num_batched_tokens": [512, 1024, 8192],
-    "max_num_seqs": [16, 64, 1024],
-    "policies": ["fcfs", "priority"],
-    "pd_prompt_tokens_grid": [0, 256, 512],
-    "safety_margin_pct": 5.0
-  }
-}
+### How the Pieces Fit Together
+```text
+Client (optional header: x-request-class: chat|agent|batch)
+   │
+   ▼
+Envoy Gateway (:8080) ── gRPC ext_proc (:9002) ──▶ epp-objective (routing + priority + 429 shedding)
+   │
+   ▼
+Unmodified vLLM Replicas (:8000..8003, plus pd-sidecar for P/D Decode)
+   ▲
+   │  (offline daily optimization OR live weight hot-reload via --watch-config-file)
+llm-obj-ctl (unified CLI: init → plan → daily → approve / rollback)
 ```
-- `mode: "auto"` evaluates both Aggregated (`4×Agg`) and all P/D splits (`1P3D`, `2P2D`, `3P1D`) on the exact same trace.
-- `pd_prompt_tokens_grid: [0, 256, 512]` lets the searcher automatically choose between `always-disagg-pd-decider` (`0`) and upstream `prefix-based-pd-decider` (`> 0`, routing short prompts directly to Decode GPUs when TTFT matters more than strict TBT isolation).
+- **Nothing in vLLM or `llm-d` is forked or patched.**
+- You only ever interact with **`./scripts/install.sh`** and **`llm-obj-ctl`**.
+
+### Pick Your Scenario
+
+| Your Situation | Go To | Time to First Result | Risk to Live Traffic |
+|---|---|---:|---|
+| **Scenario A · Brand-New Environment** (new GPU node / new model / fresh K8s pool) | [Path A: Brand-New Deployment](#path-a--brand-new-environment-greenfield) | ~5 min *(+8 min if calibrating a brand-new GPU/model)* | None (new cluster) |
+| **Scenario B · Already-Running Cluster** (live vLLM / Envoy / K8s traffic today) | [Path B: Existing Cluster Adoption](#path-b--already-running-cluster-brownfield) | ~3 min (read-only shadow mode first) | **Zero** in Stage 1 & 2 |
 
 ---
 
-### Step 3 · Search & Synthesize Production Configs
+## Step 0 · One-Command Install (1 Minute — Both Scenarios)
+
+Clone the repository and run the installer:
 
 ```bash
-# Single-GPU or Multi-GPU parallel (TP / DP / EP) search:
-python3 -m search.cli spec/examples/obj1_smooth_chat.json \
-  --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
-  --gpu-count 4 --interconnect nvlink \
-  --out ./out/parallel_rec.json
-
-# Multi-replica Cluster / P/D search + export production EPP & vLLM bundle:
-python3 -m search.cli spec/examples/cluster_mixed_slo.json \
-  --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
-  --dataset examples/traces/business.jsonl \
-  --cluster-replicas 4 \
-  --render-epp-dir ./bundle \
-  --out ./bundle/recommendation.json
+git clone https://github.com/xyz2b/llm-objective-scheduler.git
+cd llm-objective-scheduler
+./scripts/install.sh
 ```
 
-This outputs a complete, zero-hand-editing deployment bundle in `./bundle/`:
-- `vllm_launch_plan.json` — exact per-replica `vllm serve` CLI commands, `CUDA_VISIBLE_DEVICES`, NIXL `kv_transfer_config`, and `pd-sidecar` commands (for P/D Decode replicas).
-- `epp_config.yaml` — strict `llm-d.ai/v1` `EndpointPickerConfig` (validates against upstream `yaml.UnmarshalStrict` and `epp-objective --validate-config`).
-- `endpoints.yaml` — file-discovery endpoint inventory with `llm-d.ai/role: prefill|decode` labels and `watchFile: true`.
+What `./scripts/install.sh` does automatically:
+1. Creates `.venv/` and installs `llm-objective-scheduler` + the **`llm-obj-ctl`** CLI (pass `--all` if you also want `aiohttp`/`PyYAML`/`matplotlib`, or `--no-venv` to use your current Python).
+2. Compiles the Go gateway binary **`epp_plugins/bin/epp-objective`** (if `go` is installed; on Linux servers without Go, download the prebuilt `epp-objective-v2.0.0-linux-amd64.tar.gz` from GitHub Releases).
+3. Runs **`llm-obj-ctl doctor`** to confirm Python, NumPy, calibrated profiles, and optional host tools (`envoy`, `vllm`, `nvidia-smi`).
 
-Verify the generated launch plan before touching any server:
+Activate the virtual environment in subsequent shells:
 ```bash
-python3 -m apply.cli ./bundle/recommendation.json --dry-run
+source .venv/bin/activate
 ```
 
 ---
 
-### Step 4 · Deploy the Data Plane
+## Path A · Brand-New Environment (Greenfield)
 
-Build `epp-objective` (or download the prebuilt Linux/amd64 tarball from GitHub Releases):
+Follow these **4 steps in order**:
+
+### Step A1 · Initialize Your Workspace (`init`)
+
+First check whether your GPU + model is already among our 10 pre-calibrated profiles:
 ```bash
-cd epp_plugins
-go build -o bin/epp-objective ./cmd/epp-objective
-./bin/epp-objective --validate-config --config-file=../bundle/epp_config.yaml --tracing=false
+llm-obj-ctl profiles
 ```
 
-#### Option A: Standalone Deployment (Bare-Metal / Docker / Single Multi-GPU Node)
-1. Launch each vLLM engine (and `pd-sidecar` on Decode replicas for P/D mode) using the exact commands in `bundle/vllm_launch_plan.json`.
-2. Start `epp-objective` with live config hot-reload enabled:
-   ```bash
-   ./epp-objective \
-     --config-file=./bundle/epp_config.yaml \
-     --watch-config-file \
-     --grpc-port=9002 \
-     --grpc-health-port=9003 \
-     --health-checking \
-     --refresh-metrics-interval=100ms \
-     --secure-serving=false
-   ```
-3. Start Envoy (`deploy/standalone/envoy_epp.yaml`) pointing its `ext_proc` filter to `127.0.0.1:9002`.
-4. **Run pre-traffic warmup** before attaching production ingress (pre-warms CUDA Graphs, `pd-sidecar` connections, and NIXL memory registration in ~1 second):
-   ```python
-   import asyncio
-   from apply.deployer import warmup_cluster
+- **Case 1 — Your GPU & model are already listed** (e.g., A800 / H800 / RTX PRO 6000 with Qwen3 / DeepSeek):
+  ```bash
+  llm-obj-ctl init \
+    --mode greenfield \
+    --dir ./my-deploy \
+    --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
+    --preset cluster-mixed-slo \
+    --replicas 4
+  ```
+  This creates a validated `./my-deploy/objective.json` (edit its latency thresholds if needed — see [Configuration Reference §1](configuration-reference.md#1-objective-specification-json-specexamplesjson)).
 
-   asyncio.run(warmup_cluster(
-       "http://127.0.0.1:8080/v1/chat/completions",
-       model="qwen3-32b",
-       prefill_replicas=2,
-       decode_replicas=2,
-       decoder_metrics_urls=["http://127.0.0.1:8002/metrics", "http://127.0.0.1:8003/metrics"],
-       out="./warmup_receipt",
-   ))
-   ```
+- **Case 2 — Brand-new GPU or model (needs 1-time 8-minute calibration on 1 GPU)**:
+  ```bash
+  # 1) Auto-generate a schema-valid meta.json + objective.json (no hand-editing required)
+  llm-obj-ctl init \
+    --mode greenfield \
+    --dir ./my-deploy \
+    --model-name qwen3-14b \
+    --weights Qwen/Qwen3-14B \
+    --arch dense \
+    --gpu-match H800 \
+    --min-sm-mhz 950 \
+    --replicas 4
 
-#### Option B: Kubernetes Deployment (Gateway API Inference Extension)
-Use the validated CRD manifests in `deploy/kind/` as your starting templates:
-1. Apply `InferencePool` (`deploy/kind/inferencepool.yaml`) pointing `endpointPickerRef` to your `epp-objective` Service (`port: 9002`).
-2. Apply per-class `InferenceObjective` resources (`deploy/kind/inferenceobjectives.yaml`) declaring priorities (`chat: 10`, `agent: 0`, `batch: -10`).
-3. Mount `bundle/epp_config.yaml` via a `ConfigMap` into the `epp-objective` Deployment with `--watch-config-file` enabled (and switch `discovery_mode="k8s"` when rendering `epp_config.yaml` via `apply.epp_config.render_cluster_bundle(..., discovery_mode="k8s")`).
+  # 2) Preview commands first (--dry-run), then remove --dry-run to run 4-anchor calibration on GPU 0
+  LLM_LAB_DIR=/opt/vllm-lab python3 -m cost_model.calibrate_profile \
+    --run-cloud --meta ./my-deploy/meta.json \
+    --workdir ./my-deploy/calib \
+    --out ./my-deploy/env_profile.json \
+    --gpu-ids 0 --dry-run
+  ```
 
 ---
 
-## Part 2: Brownfield Adoption (Existing Cluster)
+### Step A2 · Search Optimal Configs & Auto-Generate Startup Scripts (`plan`)
 
-For teams already serving production traffic on vLLM / Envoy / `llm-d`, **never jump straight to autonomous engine restarts or topology rewrites**. Use our built-in **5-phase progressive trust ladder** controlled by `--scope` (`mutable_scope`):
+Run **one command** to find the best engine + EPP + P/D configuration, validate `epp_config.yaml` with `epp-objective --validate-config`, and generate ready-to-run startup scripts:
+
+```bash
+# For Standalone (Bare-Metal / Docker / Single Multi-GPU Server):
+llm-obj-ctl plan \
+  --objective ./my-deploy/objective.json \
+  --profile cost_model/profiles/env_qwen3_32b_rtx_pro_6000.json \
+  --replicas 4 \
+  --out ./my-deploy/bundle
+```
+> **Using Kubernetes?** Add `--discovery-mode k8s` to the exact same command — it switches `epp_config.yaml` to Kubernetes discovery and generates `./my-deploy/bundle/k8s/epp-configmap.yaml`.
+> **Want to compare Aggregated vs P/D splits automatically?** Pass `--preset cluster-pd-auto` in Step A1!
+
+Inspect what `./my-deploy/bundle/` now contains:
+- `vllm_launch_plan.json` — exact per-replica `vllm serve` & `pd-sidecar` commands
+- `epp_config.yaml` & `endpoints.yaml` — validated `llm-d.ai/v1` gateway config
+- `ops/start_vllm.sh`, `ops/start_gateway.sh`, `ops/warmup.sh`, `ops/stop_all.sh` — **executable operator scripts** (zero manual flag copying)
+
+---
+
+### Step A3 · Launch Services & Warm Up
+
+#### Option 1: Standalone Multi-GPU Host
+Run the 3 generated scripts in order:
+```bash
+# 1. Start all vLLM replicas (and pd-sidecar for P/D Decode replicas)
+./my-deploy/bundle/ops/start_vllm.sh
+# Wait until vLLM logs in ./my-deploy/bundle/ops/logs/ show "Application startup complete"
+
+# 2. Start epp-objective (with --watch-config-file hot-reload) + Envoy on :8080
+./my-deploy/bundle/ops/start_gateway.sh
+
+# 3. Pre-warm CUDA Graphs & NIXL KV connections before opening external traffic (~1 second)
+./my-deploy/bundle/ops/warmup.sh
+```
+
+#### Option 2: Kubernetes (Gateway API Inference Extension)
+```bash
+kubectl apply -f ./my-deploy/bundle/k8s/epp-configmap.yaml
+kubectl apply -f deploy/kind/inferencepool.yaml
+kubectl apply -f deploy/kind/inferenceobjectives.yaml
+```
+Mount `epp-objective-config` at `/etc/epp/epp_config.yaml` in your `epp-objective` Deployment with `--watch-config-file`.
+
+---
+
+### Step A4 · Verify Live Traffic & Enable Daily Control Loop
+
+Send a quick smoke request through the gateway (`:8080`):
+```bash
+curl -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "x-request-class: chat" \
+  -d '{"model":"qwen3-32b","messages":[{"role":"user","content":"Hello!"}],"max_tokens":32}'
+```
+Once traffic is flowing, run the daily closed-loop advisor on your gateway logs whenever you want to track drift or tune parameters safely:
+```bash
+llm-obj-ctl daily \
+  --bundle ./my-deploy/bundle \
+  --objective ./my-deploy/objective.json \
+  --requests /var/log/llm/requests.jsonl \
+  --archive-root ./my-deploy/archive \
+  --date 2026-12-08 \
+  --out ./my-deploy/advisories/2026-12-08
+```
+
+---
+
+## Path B · Already-Running Cluster (Brownfield)
+
+If you already serve live production traffic on vLLM / Envoy / Kubernetes, **do not replace your cluster all at once**. Roll out across 4 safe, reversible stages:
 
 ```text
-Phase 0: observing_only   → Zero mutations. Archive traces + backfill 429s + check drift.
-Phase 1: epp_routing_only → Zero-restart routing weight tuning (approval or --watch-config-file hot-reload).
-Phase 2: epp_full         → Priority bands + objective-classifier + overload shedding (admitter).
-Phase 3: engine_and_epp   → Scheduled rolling restart for vLLM budget / concurrency / policy.
-Phase 4: full_topology    → P/D disaggregation + horizontal autoscaler (Dynamo / HPA) bridge.
+Stage 1: Shadow Observe    → Zero traffic impact. Archive logs, check 429s & SLO gaps.
+Stage 2: Routing Only      → Zero vLLM restarts. Tune EPP weights with approval + 1-cmd rollback.
+Stage 3: Overload + Auto   → Protect chat SLOs (priorityBands + 429 shedding) & online hot-switch.
+Stage 4: Engine / P-D      → Scheduled rolling upgrades for vLLM flags or P/D disaggregation.
 ```
 
-### Phase 0 · Shadow Archiving & Cold-Start Validation (Zero Risk)
-Attach `FileBundleTopologyProvider` directly to your existing deployment directory (containing `epp_config.yaml`, `endpoints.yaml`, and `vllm_launch_plan.json`) — **no hand-written topology JSON needed**. If you have not calibrated a `CostModel` profile yet (`profile_path: null`), `run-daily` safely archives traffic and returns `action: "observing_only"`:
+### Stage 1 · Attach Read-Only (Zero Impact on Production)
+
+Generate a Brownfield workspace pointing at your current replica count and vLLM settings. If you have not calibrated a GPU profile yet, simply omit `--profile` — the advisor stays in safe `observing_only` mode:
 
 ```bash
-python3 -m control_loop.cli run-daily \
-  --requests /var/log/llm/2026-12-08_requests.jsonl \
-  --metadata /var/log/llm/2026-12-08_metadata.jsonl \
-  --gpu-csv /var/log/llm/2026-12-08_gpu.csv \
-  --archive-root ./control_archive \
-  --date 2026-12-08 \
-  --bundle /etc/llm-bundle \
+llm-obj-ctl init \
+  --mode brownfield \
+  --dir ./my-prod \
+  --topology-id prod-qwen3-32b \
+  --replicas 4 \
+  --max-num-batched-tokens 8192 \
+  --max-num-seqs 256 \
+  --policy fcfs \
   --scope epp_routing_only \
-  --objective ./my_objective.json \
-  --out ./advisories/2026-12-08
+  --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json
 ```
-> **Why `--metadata` matters**: Under overload, rejected `HTTP 429` requests lack response bodies. Passing gateway request metadata allows `archive.py` to backfill 100% of dropped demand; without it, `survivorship_bias_warning: true` is automatically flagged so the advisor never underestimates traffic.
 
-### Phase 1 · Zero-Restart Routing Optimization (`epp_routing_only`)
-1. **Daily Offline Approval Loop**: Review `./advisories/2026-12-08/advisory.md` (predicted vs baseline SLOs, exact diff, risk tier). Approve or reject with full audit receipts:
-   ```bash
-   # Approve and atomically export updated config (with rollback snapshot & tamper check)
-   python3 -m control_loop.cli approve \
-     --advisory ./advisories/2026-12-08/advisory.json \
-     --reviewer oncall-alice \
-     --target-dir /etc/llm-bundle \
-     --note "Verified in staging"
+Run the generated daily script on yesterday's gateway log (nothing in production is touched):
+```bash
+./my-prod/run_daily.sh 2026-12-08 /var/log/llm/requests.jsonl /var/log/llm/metadata.jsonl /var/log/llm/gpu.csv
+```
+> **Tip**: Passing `metadata.jsonl` lets the archiver backfill token counts for `429`-rejected requests so overload demand is never under-counted; passing 7-column `gpu.csv` automatically skips tuning on days with GPU overheating or hardware throttling.
 
-   # Or reject with audit trail
-   python3 -m control_loop.cli reject \
-     --advisory ./advisories/2026-12-08/advisory.json \
-     --reviewer oncall-alice \
-     --reason "Traffic anomaly due to one-off backfill job"
-   ```
-2. **Walk-Forward Backtest & Drift Detection**: After 3–7 days of archived traffic, run `backtest` to check whether yesterday's recommendations actually hold on today's traffic and whether real-GPU anchor errors exceed your recalibration threshold:
-   ```bash
-   python3 -m control_loop.cli backtest \
-     --bundle /etc/llm-bundle \
-     --scope epp_routing_only \
-     --objective ./my_objective.json \
-     --days ./control_archive/days/2026-12-06 ./control_archive/days/2026-12-07 ./control_archive/days/2026-12-08 \
-     --anchors ./anchors.json \
-     --recalibration-error-pct 15 \
-     --out ./backtest_report.json
-   ```
-3. **Enable Online Fast Loop (Sub-Minute Regime Switching + Auto-Rollback)**:
-   Once `epp-objective` runs with `--watch-config-file`, wire `RegimeDetector` → `OnlineSwitcher` → `FileHotReloadApplier` → `JsonlAuditNotificationSink`:
-   - `FileHotReloadApplier` enforces upstream `llm-d` safety invariants: **only `schedulingProfiles` may change**; static `plugins`, `flowControl`, and profile names are locked and tamper-checked before atomic `os.replace()`.
-   - `OnlineSwitcher` uses **dual-cohort observation** (`effective_stats` filtered by `config_revision` & `send_s >= active_since_s` so stale in-flight requests never poison recovery checks, plus a global error-rate redline that triggers immediate rollback + temporary plan blacklisting + SHA-256 hash-chained `audit.jsonl`).
-
-### Phase 2 · Priority Bands & Overload Protection (`epp_full`)
-When traffic bursts exceed cluster capacity (as shown in our benchmarks, priority queuing alone cannot hold a 1 s Chat TTFT SLO under severe overload):
-- Render `epp_config.yaml` with `include_priority_bands=True` (`[10, 0, -10]`) + `objective-classifier` + `objective-slo-admitter`.
-- Upgrade `--scope` to `epp_full` during scheduled gateway reloads.
-
-### Phase 3 & 4 · Engine Tuning, P/D Disaggregation & Autoscaler Co-Existence (`engine_and_epp` / `full_topology`)
-- **`engine_and_epp`**: Allows the daily advisor to recommend `max_num_batched_tokens`, `max_num_seqs`, and `--scheduling-policy priority`, applied via rolling restart.
-- **`full_topology`**: Unlocks automatic P/D split recommendations (`1P3D` / `2P2D` / `3P1D`) and selective short-input bypass (`prefix-based-pd-decider`).
-- **Co-existing with NVIDIA Dynamo SLA Planner / KEDA / HPA**:
-  - **Clean separation of responsibilities**: External planners own *horizontal GPU replica count* (minute-scale scale-out/in); LLM Objective Scheduler owns *intra-fleet configuration* (parallelism, engine budgets, P/D split, routing weights, millisecond-scale shedding).
-  - Use `control_loop.dynamo_bridge.DynamoBridge`: when sustained capacity deficits persist even under protection (e.g., low-priority 429 shedding exceeds tolerance for `confirm_windows` consecutive windows), `DynamoBridge` emits a quantitative `ScaleOutSignal` (`bottleneck`, `deficit_pct`, `suggested_delta_gpus`) to your scaler sink. Once new GPUs are provisioned and warmed up, call `on_planner_allocation(PlannerAllocationEvent(...))` to update topology and safely relax overload shedding.
+Open `./my-prod/advisories/2026-12-08/advisory.md` to inspect the predicted vs. current SLO table.
 
 ---
 
-## Part 3: Extending via SPI Interfaces
+### Stage 2 · Zero-Restart Routing Tuning (`epp_routing_only`)
 
-`control_loop/interfaces.py` defines **5 zero-dependency `@runtime_checkable Protocol`s** so you can integrate with any production infrastructure without modifying core control-loop logic:
+Once you confirm the daily simulation matches your real cluster (you can verify accuracy over 3–7 days with `llm-obj-control backtest`):
 
-| SPI Protocol | Built-In Local Adapter | Production Replacement Examples |
-|---|---|---|
-| `TopologyProvider` | `FileBundleTopologyProvider`, `StaticTopologyProvider` | Kubernetes API watcher reading `InferencePool` + `Deployment` specs |
-| `TraceSource` (`BaseTraceSource`) | `LocalFileTraceSource` | ClickHouse / S3 / OpenTelemetry request log reader + Prometheus GPU metrics |
-| `ApplyAdapter` | `BundleExportApplier`, `FileHotReloadApplier` | GitOps PR creator (ArgoCD/Flux) or K8s `ConfigMap` atomic patcher |
-| `NotificationSink` | `JsonlAuditNotificationSink` | Slack / PagerDuty / Kafka audit stream publisher |
-| `ScalerSignalSink` | `JsonlScalerSignalSink` | NVIDIA Dynamo SLA Planner webhook, KEDA external metric server, or K8s HPA adapter |
-
-Minimal example implementing a custom `ScalerSignalSink` and `NotificationSink`:
-
-```python
-from control_loop.interfaces import (
-    AdvisoryNotice, NotificationSink, ScaleOutSignal, ScalerSignalSink, SwitchAuditEvent,
-)
-
-class WebhookScalerSink:
-    def emit(self, signal: ScaleOutSignal) -> None:
-        # Forward quantitative GPU deficit to Dynamo Planner / KEDA / autoscaler
-        payload = signal.to_dict()
-        print(f"POST /scale-out -> +{signal.suggested_delta_gpus} GPUs ({signal.bottleneck}: {signal.reason})")
-
-class SlackAuditSink:
-    def notify_advisory(self, notice: AdvisoryNotice) -> None:
-        print(f"[Slack] Daily advisory {notice.action}: {notice.summary}")
-
-    def notify_switch(self, event: SwitchAuditEvent) -> None:
-        print(f"[Slack] Online {event.event_type}: {event.from_state} -> {event.to_state} ({event.reason})")
-
-assert isinstance(WebhookScalerSink(), ScalerSignalSink)
-assert isinstance(SlackAuditSink(), NotificationSink)
-```
+1. Deploy `epp-objective` in front of your existing vLLM replicas with `--watch-config-file` (vLLM pods do **not** need to restart).
+2. Whenever `advisory.md` recommends a routing weight change (`action: recommend_change`, `risk_tier: routing_hot_reload`), approve and apply it atomically:
+   ```bash
+   llm-obj-ctl approve \
+     --advisory ./my-prod/advisories/2026-12-08/advisory.json \
+     --reviewer oncall-alice \
+     --target-dir /etc/epp
+   ```
+3. Not happy with the result? Roll back to the exact previous file (SHA-256 verified) in **one command**:
+   ```bash
+   llm-obj-ctl rollback --advisory ./my-prod/advisories/2026-12-08/advisory.json
+   ```
 
 ---
 
-## Part 4: Production Safety & Operational Checklist
+### Stage 3 · Overload Protection & Online Sub-Minute Switching (`epp_full`)
 
-Before promoting any tier to production, verify:
-- [ ] **No uncalibrated mutations**: Every active `EnvironmentProfile` passes `load_profile()` SHA-256 verification against its `CostModel`.
-- [ ] **Strict YAML validation in CI**: All rendered `epp_config.yaml` files pass `epp-objective --validate-config` before rollout.
-- [ ] **Watch-config safety**: When `--watch-config-file` is active, only `FileHotReloadApplier` (never manual edits) updates `epp_config.yaml` via atomic rename.
-- [ ] **Audit chain integrity**: Periodically verify `control_loop.hot_reload.read_audit_log("audit.jsonl")` to ensure zero tampering or missing switch events.
-- [ ] **Thermal & clock hygiene during calibration**: Always capture 7-column GPU telemetry (`sweep.results.GPU_FIELDS_EXTENDED`, including `clocks_throttle_reasons.active`) and gate calibration runs with `apply.thermal.thermal_gate()` so overheated or hardware-throttled GPUs never poison your cost model.
+When burst traffic threatens interactive Chat latency:
+1. Re-render `epp_config.yaml` with `priorityBands` (`[10, 0, -10]`), `objective-classifier`, and `objective-slo-admitter`, and raise `--scope` in `topology.json` from `epp_routing_only` to `epp_full`.
+2. For diurnal / bursty workloads (e.g., alternating Chat, Agent prefix-heavy, and Batch), wire `RegimeDetector` → `OnlineSwitcher` → `FileHotReloadApplier` → `JsonlAuditNotificationSink` (complete copy-paste code in [API Reference Example 2](api-reference.md#example-2-online-regime-detection-hot-reload-switching--audit-verification)).
+   - `FileHotReloadApplier` guarantees **only `schedulingProfiles` weights can change**.
+   - If post-switch P99 latency or error rate regresses, `OnlineSwitcher` **automatically rolls back**, blacklists the bad plan for `blacklist_ttl_s`, and writes a tamper-evident SHA-256 hash chain to `audit.jsonl`.
+
+---
+
+### Stage 4 · Scheduled Engine Tuning, P/D Split & Autoscalers (`engine_and_epp` / `full_topology`)
+
+During a maintenance window or rolling deployment:
+- **`engine_and_epp`**: Lets `llm-obj-ctl daily` recommend `max_num_batched_tokens`, `max_num_seqs`, and `--scheduling-policy priority` (exported as `vllm_launch_plan.json`).
+- **`full_topology`**: Unlocks automatic Aggregated ↔ P/D split recommendations (`1P3D`/`2P2D`/`3P1D`) and selective short-prompt bypass (`prefix-based-pd-decider`).
+- **Co-existing with HPA / KEDA / NVIDIA Dynamo Planner**: Connect `DynamoBridge` ([API Reference Example 3](api-reference.md#example-3-connecting-dynamobridge-to-an-external-autoscaler)) so sustained GPU shortages emit quantitative `ScaleOutSignal`s while `llm-objective-scheduler` optimizes intra-cluster routing and P/D allocation.
+
+---
+
+## Day-2 Operations Cheat Sheet
+
+| Task | Command |
+|---|---|
+| Check host environment & tools | `llm-obj-ctl doctor` |
+| List built-in calibrated GPU/model profiles | `llm-obj-ctl profiles` |
+| Stop all standalone vLLM + gateway processes | `./my-deploy/bundle/ops/stop_all.sh` |
+| Reject an advisory with audit reason | `llm-obj-ctl reject --advisory <advisory.json> --reviewer <name> --reason "..."` |
+| Instant rollback of last approved apply | `llm-obj-ctl rollback --advisory <advisory.json>` |
+| Validate any `epp_config.yaml` before deploy | `./epp_plugins/bin/epp-objective --validate-config --config-file=<path> --tracing=false` |
+| Verify SHA-256 hash chain of online `audit.jsonl` | `python3 -c "from control_loop.hot_reload import read_audit_log; print(len(read_audit_log('audit.jsonl')), 'events verified')"` |
+
+### Where to Go Next
+- Need to customize fields in `objective.json`, `topology.json`, or `epp_config.yaml`? → [Configuration Reference](configuration-reference.md)
+- Need to integrate with ClickHouse, Prometheus, ArgoCD, Slack, or Dynamo Planner? → [API, Data Structures & Developer Reference](api-reference.md)
+- Want to review real-GPU numbers and honest caveats before rolling out? → [Real-GPU Benchmarks](benchmarks.md)

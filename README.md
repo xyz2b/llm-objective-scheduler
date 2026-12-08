@@ -106,43 +106,31 @@ cd epp_plugins && go test -count=1 -race ./...
 
 ---
 
-## Bring Your Own GPU & Model
+## Production Rollout in 3 Commands
 
-For complete step-by-step **Greenfield (new GPU/model)** and **Brownfield (existing production cluster, zero-downtime progressive rollout)** instructions — including Kubernetes CRDs, `run-daily` approval workflows, online hot-reload, Dynamo SLA Planner integration, and SPI extension examples — see the **[Production Deployment & Operations Guide](docs/production-deployment.md)**.
+Use the one-command installer and unified operator CLI (`llm-obj-ctl`) — full Greenfield & Brownfield step-by-step instructions are in the **[Production Deployment Playbook](docs/production-deployment.md)**:
 
-Quick command summary:
+```bash
+# 1. One-command install (Python venv + llm-obj-ctl + Go epp-objective + preflight doctor)
+./scripts/install.sh && source .venv/bin/activate
 
-1. **Calibrate a new GPU/model profile** (4-anchor calibration using our zero-kernel-modification `observer/` plugin with automatic leave-one-out CV):
-   ```bash
-   python3 -m cost_model.calibrate_profile --run-cloud --meta my_meta.json \
-     --workdir ./calib --out cost_model/profiles/my_env.json --gpu-ids 0 --dry-run
-   ```
-2. **Search optimal single-GPU, multi-GPU parallel, or cluster P/D configs** and export a complete `vLLM` + `llm-d` bundle:
-   ```bash
-   python3 -m search.cli spec/examples/cluster_mixed_slo.json \
-     --profile cost_model/profiles/a800_nv8/env_qwen3_32b_a800_tp1.json \
-     --dataset examples/traces/business.jsonl --cluster-replicas 4 \
-     --render-epp-dir ./bundle --out ./bundle/recommendation.json
-   ```
-3. **Verify the launch plan & build the `epp-objective` Go binary**:
-   ```bash
-   python3 -m apply.cli ./bundle/recommendation.json --dry-run
-   cd epp_plugins && go build -o bin/epp-objective ./cmd/epp-objective
-   ./bin/epp-objective --validate-config --config-file=../bundle/epp_config.yaml --tracing=false
-   ```
-4. **Attach to an existing production cluster** (zero-risk daily archiving & topology-aware advisories):
-   ```bash
-   python3 -m control_loop.cli run-daily \
-     --requests ./requests.jsonl --archive-root ./archive --date 2026-12-08 \
-     --bundle ./bundle --scope epp_routing_only \
-     --objective spec/examples/cluster_mixed_slo.json --out ./advisory
-   ```
+# 2a. Brand-new cluster (Greenfield): initialize, search, validate YAML & generate startup scripts
+llm-obj-ctl init --mode greenfield --dir ./my-deploy \
+  --profile cost_model/profiles/env_qwen3_32b_rtx_pro_6000.json --replicas 4
+llm-obj-ctl plan --objective ./my-deploy/objective.json \
+  --profile cost_model/profiles/env_qwen3_32b_rtx_pro_6000.json --replicas 4 --out ./my-deploy/bundle
+# Then launch: ./my-deploy/bundle/ops/start_vllm.sh -> start_gateway.sh -> warmup.sh
+
+# 2b. Existing cluster (Brownfield, zero downtime): attach read-only & generate daily cron script
+llm-obj-ctl init --mode brownfield --dir ./my-prod --replicas 4 --scope epp_routing_only
+./my-prod/run_daily.sh 2026-12-08 /var/log/llm/requests.jsonl
+```
 
 ---
 
 ## Documentation
 
-- **[Production Deployment & Operations Guide](docs/production-deployment.md)** — Greenfield onboarding, Brownfield zero-downtime progressive rollout (`observing_only` → `epp_routing_only` → `epp_full` → `engine_and_epp` → `full_topology`), Kubernetes CRDs, and SPI integration overview.
+- **[Production Deployment Playbook](docs/production-deployment.md)** — Chronological SRE guide: one-command install (`./scripts/install.sh`), Greenfield 4-step launch, Brownfield zero-downtime rollout (`llm-obj-ctl init → daily → approve → rollback`), and Day-2 cheat sheet.
 - **[API, Data Structures & Developer Reference](docs/api-reference.md)** — Complete definitions of all 5 SPI `Protocol`s, `ValueObject` data structures, Python SDKs, Go EPP plugin hooks, HTTP wire contract, and runnable developer examples.
 - **[Configuration Files & Schema Reference](docs/configuration-reference.md)** — Field-by-field reference for Objective JSON, Environment Profile JSON, Deployed Topology JSON, `epp_config.yaml`, `endpoints.yaml`, `vllm_launch_plan.json`, online `catalog.json`, telemetry formats, and K8s/Envoy manifests.
 - **[Real-GPU Benchmarks & Honest Boundaries](docs/benchmarks.md)** — Full RTX PRO 6000, H800 PCIe, and 4×A800 NV8 benchmark tables, NVLink/NIXL byte-exact accounting, and production caveats.

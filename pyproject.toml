@@ -33,6 +33,7 @@ Repository = "https://github.com/xyz2b/llm-objective-scheduler"
 Issues = "https://github.com/xyz2b/llm-objective-scheduler/issues"
 
 [project.scripts]
+llm-obj-ctl = "apply.ops_cli:main"
 llm-obj-search = "search.cli:main"
 llm-obj-apply = "apply.cli:main"
 llm-obj-control = "control_loop.cli:main"
