@@ -394,7 +394,7 @@ bridge = DynamoBridge(
 |---|---|---|
 | `x-request-class: chat \| agent \| batch` | Client → Gateway | Explicit traffic class (case-insensitive, trimmed). Header name is configurable via `objective-classifier.parameters.classHeader`. If absent or unknown, `objective-classifier` infers the class from prompt byte length using `tokenThresholds`. |
 | `x-gateway-destination-endpoint` | Envoy internal | Stripped on ingress by Envoy's `header_mutation` filter, then set by `epp-objective` via `ext_proc` for `original_destination_cluster` routing. Clients must **not** rely on setting it. |
-| HTTP `429 Too Many Requests` + `x-request-dropped-reason: saturated` | Gateway → Client | Returned by `objective-slo-admitter` when a request matches a `ShedRule` (`class` matches, `priority <= maxPriority`, and KV usage / waiting queue / concurrency saturation exceeds threshold). Clients should apply jittered backoff or reroute batch jobs. |
+| HTTP `429 Too Many Requests` + `x-llm-d-request-dropped-reason: rejected-saturated` | Gateway → Client | Returned by `objective-slo-admitter` when a request matches a `ShedRule` (`class` matches, `priority <= maxPriority`, and KV usage / waiting queue / concurrency saturation exceeds threshold). Clients should apply jittered backoff or reroute batch jobs. |
 
 ### Go Plugin Extension Points (`epp_plugins/pkg/plugins/`)
 
@@ -722,7 +722,7 @@ def call_llm(prompt: str, req_class: str = "chat", retries: int = 3) -> dict:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            if exc.code == 429 and exc.headers.get("x-request-dropped-reason") == "saturated":
+            if exc.code == 429 and exc.headers.get("x-llm-d-request-dropped-reason") == "rejected-saturated":
                 # Pool saturated for this class; back off before retrying
                 time.sleep(0.5 * (2 ** attempt))
                 continue

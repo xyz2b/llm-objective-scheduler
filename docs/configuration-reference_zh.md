@@ -221,7 +221,7 @@
 | 插件 `type` | 关键 `parameters` | 作用 |
 |---|---|---|
 | `objective-classifier` *（自研 Go）* | `classHeader`（默认 `"x-request-class"`）、`defaultClass`（`"agent"`）、`classPriorities`（`map[string]int`）、`tokenThresholds: {shortMaxInputTokens, longMinInputTokens}` | 按 Header 或输入字节长度（`bytes / 4`）识别类别，并写入 `objective-request-class` 与 `PriorityKey`。 |
-| `objective-slo-admitter` *（自研 Go）* | `saturationDetectorRef`（必填）、`maxEndpoints`（可选 `>= 1`）、`rules[]`: `{class, maxPriority, kvUsageThreshold?, waitingQueueThreshold?, concurrencySaturationThreshold?}` | 检查池平均 KV/排队深度与饱和度；命中规则即返回 HTTP `429`（`x-request-dropped-reason: saturated`）。当现役端点数 `> maxEndpoints` 时自动跳过抛弃（扩容至 4 卡后自动解除限流）。 |
+| `objective-slo-admitter` *（自研 Go）* | `saturationDetectorRef`（必填）、`maxEndpoints`（可选 `>= 1`）、`rules[]`: `{class, maxPriority, kvUsageThreshold?, waitingQueueThreshold?, concurrencySaturationThreshold?}` | 检查池平均 KV/排队深度与饱和度；命中规则即返回 HTTP `429`（`x-llm-d-request-dropped-reason: rejected-saturated`）。当现役端点数 `> maxEndpoints` 时自动跳过抛弃（扩容至 4 卡后自动解除限流）。 |
 | `approx-prefix-cache-producer` | `autoTune: false`、`blockSizeTokens`、`lruCapacityPerServer`、`maxPrefixTokensToMatch`、`excludeDecodeWhenDisaggregated`（混合架构选择性 P/D 时置 `true`） | 在网关内存中维护近似前缀缓存位置索引。 |
 | `precise-prefix-cache-producer` + `token-producer` + `endpoint-notification-source` | `token-producer`: `{modelName, vllm: {url}}`；`precise-prefix-cache-producer`: `{tokenProcessorConfig: {blockSizeTokens}}` | 通过 ZMQ 订阅 vLLM 精确 KV 事件（`prefix_source: exact_kv`）。 |
 | `prefix-cache-scorer` | 可选 `prefixMatchInfoProducerName`、`matchLengthWeight`、`matchLengthScaleTokens` | 按前缀命中率/命中长度对后端打分。 |

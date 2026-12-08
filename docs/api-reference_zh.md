@@ -391,7 +391,7 @@ bridge = DynamoBridge(
 |---|---|---|
 | `x-request-class: chat \| agent \| batch` | 客户端 → 网关 | 显式声明业务类别（大小写不敏感、自动去首尾空格）。Header 名称可通过 `objective-classifier.parameters.classHeader` 自定义。未传或未知时自动按输入字节长度与 `tokenThresholds` 分类。 |
 | `x-gateway-destination-endpoint` | Envoy 内部 | 入口由 Envoy `header_mutation` 强制剥离，再由 `epp-objective` 通过 `ext_proc` 写入目标副本地址供 `original_destination_cluster` 转发。客户端不要自行设置。 |
-| HTTP `429 Too Many Requests` + `x-request-dropped-reason: saturated` | 网关 → 客户端 | 由 `objective-slo-admitter` 在命中 `ShedRule`（类别匹配、优先级 `<= maxPriority`，且 KV 占用 / 排队数 / 并发饱和度任一达阈值）时返回。客户端应做指数退避或延迟重试。 |
+| HTTP `429 Too Many Requests` + `x-llm-d-request-dropped-reason: rejected-saturated` | 网关 → 客户端 | 由 `objective-slo-admitter` 在命中 `ShedRule`（类别匹配、优先级 `<= maxPriority`，且 KV 占用 / 排队数 / 并发饱和度任一达阈值）时返回。客户端应做指数退避或延迟重试。 |
 
 ### Go 插件扩展接口（`epp_plugins/pkg/plugins/`）
 
@@ -719,7 +719,7 @@ def call_llm(prompt: str, req_class: str = "chat", retries: int = 3) -> dict:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            if exc.code == 429 and exc.headers.get("x-request-dropped-reason") == "saturated":
+            if exc.code == 429 and exc.headers.get("x-llm-d-request-dropped-reason") == "rejected-saturated":
                 # 该类别命中过载保护，按指数退避重试或转入离线队列
                 time.sleep(0.5 * (2 ** attempt))
                 continue

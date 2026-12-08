@@ -366,20 +366,17 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
             args_str = shlex.join(rep["cmd"][1:])
             role = rep.get("role", "aggregated")
             vllm_lines.append(f'echo "Starting vLLM replica {i} ({role}) on port {rep["port"]}..."')
-            vllm_lines.append(f'{env_str} nohup "$VLLM_BIN" {args_str} > "$LOG_DIR/vllm-{i}.log" 2>&1 &')
-            vllm_lines.append(f'echo $! > "$PID_DIR/vllm-{i}.pid"')
+            vllm_lines.append(f'({env_str} nohup "$VLLM_BIN" {args_str} </dev/null > "$LOG_DIR/vllm-{i}.log" 2>&1 & echo $! > "$PID_DIR/vllm-{i}.pid")')
             health_checks.append((f"vllm-{i}", int(rep["port"])))
             if "sidecar_cmd" in rep:
                 sidecar_args = shlex.join(rep["sidecar_cmd"][1:])
                 vllm_lines.append(f'echo "Starting pd-sidecar for replica {i}..."')
-                vllm_lines.append(f'nohup "$SIDECAR_BIN" {sidecar_args} > "$LOG_DIR/sidecar-{i}.log" 2>&1 &')
-                vllm_lines.append(f'echo $! > "$PID_DIR/sidecar-{i}.pid"')
+                vllm_lines.append(f'(nohup "$SIDECAR_BIN" {sidecar_args} </dev/null > "$LOG_DIR/sidecar-{i}.log" 2>&1 & echo $! > "$PID_DIR/sidecar-{i}.pid")')
             vllm_lines.append("")
     else:
         args_str = shlex.join(launch_plan["cmd"][1:])
         vllm_lines.append('echo "Starting single vLLM instance..."')
-        vllm_lines.append(f'nohup "$VLLM_BIN" {args_str} > "$LOG_DIR/vllm-0.log" 2>&1 &')
-        vllm_lines.append('echo $! > "$PID_DIR/vllm-0.pid"')
+        vllm_lines.append(f'(nohup "$VLLM_BIN" {args_str} </dev/null > "$LOG_DIR/vllm-0.log" 2>&1 & echo $! > "$PID_DIR/vllm-0.pid")')
         health_checks.append(("vllm-0", 8000))
 
     vllm_lines.extend([
@@ -441,7 +438,7 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
             "fi",
             "",
             f'"$EPP_BIN" --validate-config --config-file={shlex.quote(str(epp_yaml))} --tracing=false',
-            f'nohup "$EPP_BIN" \\',
+            f'(nohup "$EPP_BIN" \\',
             f'  --config-file={shlex.quote(str(epp_yaml))} \\',
             '  --watch-config-file \\',
             '  --grpc-port=9002 \\',
@@ -449,11 +446,9 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
             '  --health-checking \\',
             '  --refresh-metrics-interval=100ms \\',
             '  --secure-serving=false \\',
-            '  > "$LOG_DIR/epp.log" 2>&1 &',
-            'echo $! > "$PID_DIR/epp.pid"',
+            '  </dev/null > "$LOG_DIR/epp.log" 2>&1 & echo $! > "$PID_DIR/epp.pid")',
             "",
-            'nohup "$ENVOY_BIN" -c "$ENVOY_CFG" > "$LOG_DIR/envoy.log" 2>&1 &',
-            'echo $! > "$PID_DIR/envoy.pid"',
+            '(nohup "$ENVOY_BIN" -c "$ENVOY_CFG" </dev/null > "$LOG_DIR/envoy.log" 2>&1 & echo $! > "$PID_DIR/envoy.pid")',
             "",
             'python3 - "$PID_DIR" "$LOG_DIR" "$WAIT_TIMEOUT_S" <<\'PY\'',
             "import os, socket, sys, time",
@@ -532,9 +527,17 @@ def _write_ops_scripts(bundle_dir: Path, launch_plan: dict, *, epp_bin: Path | N
         'for f in "$PID_DIR"/*.pid; do\n'
         '  [[ -f "$f" ]] || continue\n'
         '  pid=$(cat "$f")\n'
+        '  name=$(basename "$f" .pid)\n'
         '  if kill -0 "$pid" 2>/dev/null; then\n'
-        '    echo "Stopping $(basename "$f" .pid) (pid $pid)..."\n'
-        '    kill "$pid" || true\n'
+        '    echo "Stopping ${name} (pid ${pid})..."\n'
+        '    kill "$pid" 2>/dev/null || true\n'
+        '    for _ in $(seq 1 20); do\n'
+        '      kill -0 "$pid" 2>/dev/null || break\n'
+        '      sleep 0.25\n'
+        '    done\n'
+        '    if kill -0 "$pid" 2>/dev/null; then\n'
+        '      kill -9 "$pid" 2>/dev/null || true\n'
+        '    fi\n'
         '  fi\n'
         '  rm -f "$f"\n'
         'done\n',

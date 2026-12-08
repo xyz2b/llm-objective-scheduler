@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 - **Classification (`objective-classifier`)**: Reads `x-request-class` (`chat` / `agent` / `batch`). If the client omits the header, it falls back automatically using prompt byte size (`shortMaxInputTokens` / `longMinInputTokens`), then attaches both `objective-request-class` and `PriorityKey` (`chat: 10`, `agent: 0`, `batch: -10`).
-- **Admission / Shedding (`objective-slo-admitter`)**: Checks average pool KV utilization, waiting queue depth, and concurrency saturation. When a low-priority class breaches its watermark, EPP immediately rejects it with `HTTP 429` (`x-request-dropped-reason: saturated`) before it can clog GPU memory or starve `chat` traffic.
+- **Admission / Shedding (`objective-slo-admitter`)**: Checks average pool KV utilization, waiting queue depth, and concurrency saturation. When a low-priority class breaches its watermark, EPP immediately rejects it with `HTTP 429` (`x-llm-d-request-dropped-reason: rejected-saturated`) before it can clog GPU memory or starve `chat` traffic.
 - **Priority Isolation (`flowControl.priorityBands` + `propagatePriority`)**: Keeps `chat` requests in their own queue band inside EPP and forwards priority to vLLM `--scheduling-policy priority` so `batch` bursts never head-of-line block interactive users.
 - **Weighted Routing (`schedulingProfiles`)**: Combines prefix-cache affinity (`prefix-cache-scorer`), queue length (`queue-scorer`), KV pressure (`kv-cache-utilization-scorer`), and active count (`running-requests-size-scorer`) to pick the best replica.
 

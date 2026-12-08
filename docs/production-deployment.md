@@ -262,8 +262,9 @@ During a maintenance window or rolling deployment:
 
 ### Verification Scope (Honest Notes)
 - **Verified on real multi-GPU Linux servers (RTX PRO 6000, H800 PCIe, 4×A800-SXM4 NV8)**: 4-anchor calibration, offline search & bundle rendering, full Envoy + `epp-objective` + `vLLM 0.34.0` + `pd-sidecar` + NIXL/NVLink P/D serving, `--watch-config-file` hot-reload, auto-rollback, and `warmup_cluster()`.
-- **Verified end-to-end locally with real `.venv` & compiled `epp-objective` Go binary**: `./scripts/install.sh`, `llm-obj-ctl` (`doctor`, `profiles`, `init`, `plan` for both `file` and `k8s` modes with real `epp-objective --validate-config`, `daily`, `approve`, `rollback`), and generated `ops/*.sh` lifecycle (health polling, `--noproxy` curl, process teardown).
-- **Verify on your target cluster before production cutover**: `VLLM_BIN` / `SIDECAR_BIN` / `ENVOY_BIN` binary locations on your GPU hosts, and `kubectl apply` of `deploy/kind/*.yaml` manifests (validated via Go CRD schema tests, not yet load-tested on a multi-node production Kubernetes cluster).
+- **Verified on a clean Ubuntu Linux RTX PRO 6000 host**: `./scripts/install.sh`, prebuilt Linux `epp-objective`, `llm-obj-ctl` (`doctor`, `profiles`, `init`, `plan`, `daily`, `approve`, `rollback`), real Envoy 1.40.2 + real `epp-objective` via generated `ops/start_vllm.sh`, `ops/start_gateway.sh`, `ops/warmup.sh`, `ops/stop_all.sh`, live `HTTP 429` shedding (`x-llm-d-request-dropped-reason: rejected-saturated`), live `--watch-config-file` hot-reload, and 7-column `nvidia-smi` thermal auditing.
+- **Verified on a live Kubernetes (`kind` v1.37.0) cluster**: `./deploy/kind/smoke_kind.sh` installing vendored CRDs + applying `inferencepool.yaml`, `inferenceobjectives.yaml`, and generated `k8s/epp-configmap.yaml`.
+- **Verify on your target cluster before production cutover**: `VLLM_BIN` / `SIDECAR_BIN` / `ENVOY_BIN` paths on your GPU hosts, and full multi-node Kubernetes Gateway Controller + GPU vLLM Pod wiring in your K8s environment.
 
 ### Where to Go Next
 - Want to understand how the cost model, data plane, selective P/D bypass, safety guardrails, and advanced features (`TP/DP/EP`, `backtest`, `exact_kv`) work? → [System Architecture, Internals & Advanced Guide](architecture-and-advanced.md)

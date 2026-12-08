@@ -259,8 +259,9 @@ llm-obj-ctl init \
 
 ### 验证边界说明（诚实声明）
 - **已在真实 Linux + GPU 节点实跑通过（RTX PRO 6000 / H800 PCIe / 4×A800-SXM4 NV8）**：4 锚点自动标定、搜索与配置渲染、Envoy + `epp-objective` + `vLLM 0.34.0` + `pd-sidecar` + NIXL/NVLink P/D 全数据面压测、`--watch-config-file` 热重载、故障自动回滚与 `warmup_cluster()`。
-- **已在本机用真实 `.venv` 与实编 Go `epp-objective` 端到端实跑通过**：`./scripts/install.sh`、`llm-obj-ctl` 全量命令（`doctor`、`profiles`、`init`、`file`/`k8s` 双模式 `plan` + 真实 Go `--validate-config`、`daily`、`approve`、`rollback`）以及生成的 `ops/*.sh` 启动/健康检查/代理绕过/停止回收生命周期。
-- **切入正式生产前请在目标集群自行确认**：GPU 宿主机上 `VLLM_BIN` / `SIDECAR_BIN` / `ENVOY_BIN` 路径，以及 `deploy/kind/*.yaml` 在真实多节点 Kubernetes 集群上的 `kubectl apply` 联调（当前已完成 Go CRD Schema 校验测试，尚未在多节点 K8s 集群跑过大规模流量）。
+- **已在干净的云端 Ubuntu RTX PRO 6000 机器实跑通过**：`./scripts/install.sh`、预编译 Linux `epp-objective`、`llm-obj-ctl` 全量命令、生成的 `ops/start_vllm.sh` / `start_gateway.sh` / `warmup.sh` / `stop_all.sh` 拉起真实 Envoy 1.40.2 + 真实 `epp-objective`、`batch` 过载返回 `HTTP 429`（`x-llm-d-request-dropped-reason: rejected-saturated`）而 `chat` 保持 `200`、实时 `--watch-config-file` 热切回滚，以及真实 7 列 `nvidia-smi` 温频门禁解析。
+- **已在真实 Kubernetes（`kind` v1.37.0）集群实跑通过**：`./deploy/kind/smoke_kind.sh` 真实安装 CRD 并 `kubectl apply` `inferencepool.yaml`、`inferenceobjectives.yaml` 与自动生成的 `k8s/epp-configmap.yaml`。
+- **切入正式生产前请在目标集群自行确认**：GPU 宿主机上 `VLLM_BIN` / `SIDECAR_BIN` / `ENVOY_BIN` 路径，以及自有生产多节点 Kubernetes 中的 Gateway Controller 与真实 GPU vLLM Pod 接线。
 
 ### 延伸阅读
 - 想了解系统内部如何运转、安全护栏机制，以及选择性 P/D、`TP/DP/EP`、`exact_kv`、漂移回测等高阶功能？→ [系统运行机制与高阶功能指南](architecture-and-advanced_zh.md)

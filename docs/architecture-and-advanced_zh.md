@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 - **分级打标（`objective-classifier`）**：优先读 `x-request-class`（`chat` / `agent` / `batch`）；客户端没传头时自动按输入字节长度兜底分类，并写入 `objective-request-class` 与 `PriorityKey`（默认 `chat: 10`、`agent: 0`、`batch: -10`）。
-- **过载准入（`objective-slo-admitter`）**：实时检查后端平均 KV 占用、等待队列和并发饱和度。集群吃紧时直接对低优类别（如 `batch`）返回 `HTTP 429`（`x-request-dropped-reason: saturated`），在进入 GPU 之前就挡住过载，保住 `chat` 体验。
+- **过载准入（`objective-slo-admitter`）**：实时检查后端平均 KV 占用、等待队列和并发饱和度。集群吃紧时直接对低优类别（如 `batch`）返回 `HTTP 429`（`x-llm-d-request-dropped-reason: rejected-saturated`），在进入 GPU 之前就挡住过载，保住 `chat` 体验。
 - **优先级隔离（`flowControl.priorityBands` + `propagatePriority`）**：在 EPP 流控层为不同优先级建独立队列，并把优先级透传给 vLLM `--scheduling-policy priority`，杜绝低优请求把高优请求堵死在队列里。
 - **加权选路（`schedulingProfiles`）**：综合前缀缓存命中、排队深度、KV 压力和运行并发打分，把请求送到最合适的副本。
 
