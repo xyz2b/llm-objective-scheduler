@@ -6,6 +6,7 @@ from time import perf_counter
 
 from cost_model.model import CostModel
 from cost_model.profile import resolve_profile
+from cost_model.registry import kv_bytes_per_token
 from simulator import EPPConfig, EngineConfig, ShedRule, simulate_cluster
 from simulator.policies import POLICY_REGISTRY
 from simulator.types import CapacityError
@@ -76,7 +77,7 @@ def measure(requests, env, predictor, params, hardware, replicas, epp, class_slo
     return metrics
 
 
-def cluster_configs(cluster, n, model, pd_prompt_tokens_grid=None):
+def cluster_configs(cluster, n, model, pd_prompt_tokens_grid=None, *, kv_cache_dtype="auto"):
     if type(n) is not int or n < 1:
         raise ValueError("副本数须为正整数")
     options = dict(cluster)
@@ -95,8 +96,7 @@ def cluster_configs(cluster, n, model, pd_prompt_tokens_grid=None):
     kv = base.kv_bytes_per_token
     dims = ("num_hidden_layers", "num_kv_heads", "hidden_size", "num_heads")
     if "kv_bytes_per_token" not in options and all(k in model for k in dims):
-        layers, kv_heads, hidden, heads = (model[k] for k in dims)
-        kv = 2 * layers * kv_heads * model.get("head_dim", hidden // heads) * 2
+        kv = kv_bytes_per_token(model, kv_cache_dtype)
     configs = [base] if mode == "auto" else []
     for p in range(1, n):
         if mode != "auto" and (pre not in (None, p) or dec not in (None, n-p)):
@@ -132,7 +132,8 @@ def search(spec, requests, predictor=None, *, profile=None, num_replicas=None, d
         spec = replace(spec, constraints=tuple(
             replace(c, safety_margin=max(c.safety_margin, safety_margin_pct / 100))
             if c.op.startswith("<") and "_ms_" in c.metric else c for c in spec.constraints))
-    common, configs = cluster_configs(spec.cluster, n, env.model, pd_prompt_tokens_grid)
+    common, configs = cluster_configs(spec.cluster, n, env.model, pd_prompt_tokens_grid,
+                                      kv_cache_dtype=baseline["kv_cache_dtype"])
     priorities = common.class_priorities | {k: v.get("priority", common.class_priorities.get(k, 0))
                                             for k, v in spec.classes.items()}
     common = replace(common, class_priorities=priorities)

@@ -18,6 +18,7 @@ from control_loop.archive import LocalFileTraceSource, archive_day
 from control_loop.interfaces import ApplyReceipt, EngineParams, SCOPES
 from control_loop.topology import DeployedTopology, FileBundleTopologyProvider, StaticTopologyProvider
 from cost_model.profile import PROFILES, ROOT, load_profile, metadata as validate_meta
+from cost_model.registry import LOOP_DIMENSIONS
 from search.cli import inputs as load_workload_inputs
 from search.cluster_grid import search as cluster_search
 from search.grid import search as single_search
@@ -191,7 +192,6 @@ def _cmd_init(args) -> int:
     objective_doc = _build_objective(preset, model_name, args.replicas, trace_arg)
     parse_spec(objective_doc)
     obj_path = work / "objective.json"
-    json_file(obj_path, objective_doc)
 
     if args.mode == "greenfield":
         created = [str(obj_path)]
@@ -225,11 +225,15 @@ def _cmd_init(args) -> int:
                 meta_doc["model"].update(num_experts=args.num_experts, top_k=args.top_k)
             elif args.arch == "hybrid":
                 meta_doc["model"]["hybrid_align_tokens"] = args.hybrid_align_tokens
+            for key in ("num_hidden_layers", *LOOP_DIMENSIONS):
+                if getattr(args, key) is not None:
+                    meta_doc["model"][key] = getattr(args, key)
             validate_meta(meta_doc)
             meta_path = work / "meta.json"
             json_file(meta_path, meta_doc)
             created.append(str(meta_path))
 
+        json_file(obj_path, objective_doc)
         print(f"[OK] Initialized GREENFIELD workspace at: {work}")
         for item in created:
             print(f"     - {item}")
@@ -284,6 +288,7 @@ def _cmd_init(args) -> int:
         flow_control=True,
     )
     top_path = work / "topology.json"
+    json_file(obj_path, objective_doc)
     json_file(top_path, top.to_dict())
 
     ctl_bin = Path(sys.executable).with_name("llm-obj-ctl")
@@ -738,6 +743,10 @@ def main(argv=None) -> None:
     p_init.add_argument("--num-experts", type=int, default=128)
     p_init.add_argument("--top-k", type=int, default=8)
     p_init.add_argument("--hybrid-align-tokens", type=int, default=576)
+    p_init.add_argument("--num-hidden-layers", type=int, help="Total physical layers (required with --num-recurrent-layers)")
+    p_init.add_argument("--num-loop-steps", type=int, help="Static executions of the recurrent block")
+    p_init.add_argument("--num-recurrent-layers", type=int, help="Physical layers inside the recurrent block")
+    p_init.add_argument("--kv-loop-multiplier", type=int, help="KV copies retained per recurrent layer")
     # Brownfield topology args
     p_init.add_argument("--topology-id", help="Deployment identifier for Brownfield mode")
     p_init.add_argument("--scope", choices=SCOPES, default="epp_routing_only", help="Initial mutable_scope (default: epp_routing_only)")

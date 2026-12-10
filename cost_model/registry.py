@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 MIXED = ("base", "num_decode_tokens", "num_prefill_tokens", "prefill_attn_area", "kv_tokens_sum", "piecewise")
+LOOP_DIMENSIONS = ("num_loop_steps", "num_recurrent_layers", "kv_loop_multiplier")
 EXPLANATIONS = {
     "base": ("ms/步", "权重流读及固定执行开销"),
     "num_decode_tokens": ("ms/decode token", "额外 decode token 的投影与采样增量"),
@@ -21,6 +22,40 @@ def integer(value, label, minimum=1):
     if type(value) is not int or value < minimum:
         raise ValueError(f"{label} 须为 ≥ {minimum} 的整数")
     return value
+
+
+def validate_loop_config(model: dict) -> tuple[int, int | None, int]:
+    steps = integer(model.get("num_loop_steps", 1), "num_loop_steps")
+    kv_mult = integer(model.get("kv_loop_multiplier", steps), "kv_loop_multiplier")
+    if kv_mult > steps:
+        raise ValueError("kv_loop_multiplier 不能超过 num_loop_steps")
+    if "num_recurrent_layers" in model:
+        core = integer(model["num_recurrent_layers"], "num_recurrent_layers")
+        if "num_hidden_layers" not in model:
+            raise ValueError("指定 num_recurrent_layers 时须同时提供 num_hidden_layers")
+        if core > integer(model["num_hidden_layers"], "num_hidden_layers"):
+            raise ValueError("num_recurrent_layers 不能超过 num_hidden_layers")
+    else:
+        core = integer(model["num_hidden_layers"], "num_hidden_layers") if "num_hidden_layers" in model else None
+    return steps, core, kv_mult
+
+
+def effective_exec_layers(model: dict) -> int:
+    layers = integer(model.get("num_hidden_layers"), "num_hidden_layers")
+    steps, core, _ = validate_loop_config(model)
+    return layers + (steps - 1) * core
+
+
+def effective_kv_layers(model: dict) -> int:
+    layers = integer(model.get("num_hidden_layers"), "num_hidden_layers")
+    _, core, kv_mult = validate_loop_config(model)
+    return layers + (kv_mult - 1) * core
+
+
+def kv_bytes_per_token(model, dtype):
+    head = model.get("head_dim", model["hidden_size"] // model["num_heads"])
+    width = 1 if dtype.startswith("fp8") else 2
+    return 2 * effective_kv_layers(model) * model["num_kv_heads"] * head * width
 
 
 def decode_terms(token_term, include_max):

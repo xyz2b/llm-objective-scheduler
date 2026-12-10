@@ -2,7 +2,7 @@
 from math import floor
 
 from spec.parser import fields, number
-from .registry import architecture_for, integer
+from .registry import architecture_for, effective_exec_layers, integer, validate_loop_config
 
 LINK_PRESETS = {"nvlink": dict(alpha_us=8, bw_gb_s=400), "pcie": dict(alpha_us=30, bw_gb_s=30)}
 
@@ -23,6 +23,7 @@ def interconnect_config(value):
 
 
 def validate_parallel(model_cfg, gpu_count, tp, dp=1, ep=False):
+    validate_loop_config(model_cfg)
     integer(gpu_count, "gpu_count")
     integer(tp, "tp")
     integer(dp, "dp")
@@ -86,7 +87,7 @@ class ParallelCostModel:
         self.alpha_ep_ms = self.beta_ep_ms_per_tok = 0.
         if tp > 1:
             link = interconnect_config(interconnect)
-            layers = integer(model_cfg.get("num_hidden_layers"), "num_hidden_layers")
+            layers = effective_exec_layers(model_cfg)
             hidden = integer(model_cfg.get("hidden_size"), "hidden_size")
             ar_rounds = layers if ep else 2 * layers
             remote = (tp - 1) / tp

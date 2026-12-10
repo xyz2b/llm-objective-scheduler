@@ -61,9 +61,24 @@ def service_settings(log, meta, *, verify_deployment=False):
         size = int(align[-1])
         if m.get("hybrid_align_tokens", size) != size:
             raise ValueError("hybrid 实测页大小与元信息不符")
+    elif "to ensure that attention page size is >= mamba page size" in text:
+        raise ValueError(f"{log} 非 hybrid 架构含 Mamba 页对齐")
+    elif align:
+        size = int(align[-1])
+        if size < 1:
+            raise ValueError(f"{log} 的 KV 页大小须为正")
+        for layout in re.findall(r"OBSERVER_CACHE_LAYOUT (\{.*\})", text):
+            groups = json.loads(layout).get("groups")
+            if not isinstance(groups, list):
+                raise ValueError(f"{log} 的 OBSERVER_CACHE_LAYOUT 缺少 groups")
+            for group in groups:
+                if not isinstance(group, dict):
+                    raise ValueError(f"{log} 的 KV group 格式无效")
+                if group and group.get("layers") != [] and group.get("block_size") != size:
+                    raise ValueError(f"{log} 的 KV group 页大小与启动对齐不符")
     else:
         size, rem = divmod(capacity["kv_tokens"], blocks)
-        if align or rem:
+        if rem:
             raise ValueError(f"{log} 的 dense KV 页容量不符")
     parallel = {}
     for key, pattern, default in (("tensor_parallel_size", r"\d+", 1), ("enable_expert_parallel", r"True|False", False)):

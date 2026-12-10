@@ -7,7 +7,7 @@ from bench.benchmark import summarize
 from cost_model.model import CostModel
 from cost_model.parallel import ParallelCostModel, estimate_tp_kv_blocks, interconnect_config, validate_parallel
 from cost_model.profile import resolve_profile
-from cost_model.registry import integer
+from cost_model.registry import integer, validate_loop_config
 from simulator import EngineConfig, simulate
 from simulator.policies import POLICY_REGISTRY
 from simulator.types import CapacityError
@@ -24,6 +24,7 @@ def topology(env):
 
 def validate_profile_pair(base, env, link=None):
     if (base.gpu["name_match"] != env.gpu["name_match"] or base.baseline["kv_cache_dtype"] != env.baseline["kv_cache_dtype"]
+            or validate_loop_config(base.model) != validate_loop_config(env.model)
             or any(base.model[k] != env.model[k] for k in base.model.keys() & env.model.keys())):
         raise ValueError("额外实测档案与主档案的模型、GPU 或 KV 类型不匹配")
     if topology(env) != (1, False):

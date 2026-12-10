@@ -10,7 +10,7 @@ from spec.parser import fields, number, string
 from sweep.results import digest
 from .features import CAPTURE_SIZES
 from .model import CostModel
-from .registry import architecture_for, integer
+from .registry import LOOP_DIMENSIONS, architecture_for, integer, validate_loop_config
 from .parallel import interconnect_config, validate_parallel
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,7 @@ def metadata(data, *, require_clock=True):
     string(data["profile_id"], "profile_id")
     m, g, b = (data[k] for k in ("model", "gpu", "baseline"))
     arch = architecture_for(m.get("architecture") if isinstance(m, dict) else None)
-    dimensions = ("num_heads", "num_kv_heads", "hidden_size", "num_hidden_layers", "head_dim")
+    dimensions = ("num_heads", "num_kv_heads", "hidden_size", "num_hidden_layers", "head_dim", *LOOP_DIMENSIONS)
     fields(m, "model", ("served_name", "weights_path", "architecture", "max_model_len"),
            ("tool_call_parser", "reasoning_parser", "default_chat_template_kwargs", "extra_serve_args", *dimensions, *arch.param_names))
     for k in ("served_name", "weights_path", "tool_call_parser", "reasoning_parser"):
@@ -46,6 +46,7 @@ def metadata(data, *, require_clock=True):
     for k in dimensions:
         if k in m:
             integer(m[k], k)
+    validate_loop_config(m)
     if not isinstance(m.get("default_chat_template_kwargs", {}), dict):
         raise ValueError("default_chat_template_kwargs 须为对象")
     extra = m.get("extra_serve_args", {})

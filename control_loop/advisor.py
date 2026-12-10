@@ -10,6 +10,7 @@ from apply.deployer import plan as launch_plan
 from apply.epp_config import render_endpoints_yaml, render_epp_config, yaml_lines
 from cost_model.model import CostModel
 from cost_model.profile import ROOT, resolve_profile
+from cost_model.registry import kv_bytes_per_token
 from search import cluster_grid, parallel_grid
 from search.feasibility import diagnose
 from search.hardware import estimate, hardware_table
@@ -37,9 +38,7 @@ def _kv_bytes(top, env):
     required = {"num_hidden_layers", "num_kv_heads", "hidden_size", "num_heads"}
     if not required <= model.keys() or model["architecture"] == "hybrid":
         raise CapacityError("kv_bytes_per_token 在缺少 KV 维度或混合架构时须显式提供")
-    head = model.get("head_dim", model["hidden_size"] // model["num_heads"])
-    width = 1 if top.current_engine.kv_cache_dtype.startswith("fp8") else 2
-    return 2 * model["num_hidden_layers"] * model["num_kv_heads"] * head * width
+    return kv_bytes_per_token(model, top.current_engine.kv_cache_dtype)
 
 
 def _epp(top, env):

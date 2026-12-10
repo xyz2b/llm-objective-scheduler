@@ -26,6 +26,29 @@ def _run_cli(*argv):
 
 
 class OpsCliTest(unittest.TestCase):
+    def test_greenfield_loop_metadata(self):
+        with TemporaryDirectory() as tmp:
+            args = ("init", "--mode", "greenfield", "--dir", tmp)
+            meta = Path(tmp) / "meta.json"
+            self.assertEqual(_run_cli(*args)[0], 0)
+            original = json.loads(meta.read_bytes())["model"]
+            self.assertEqual(set(original), {"served_name", "weights_path", "architecture", "max_model_len"})
+            self.assertEqual(_run_cli(*args, "--num-loop-steps", "4")[0], 0)
+            self.assertEqual(json.loads(meta.read_bytes())["model"], original | {"num_loop_steps": 4})
+            self.assertEqual(_run_cli(*args, "--num-loop-steps", "32", "--num-hidden-layers", "8",
+                                      "--num-recurrent-layers", "4", "--kv-loop-multiplier", "4")[0], 0)
+            self.assertEqual(json.loads(meta.read_bytes())["model"], original | dict(
+                num_hidden_layers=8, num_loop_steps=32, num_recurrent_layers=4, kv_loop_multiplier=4))
+
+    def test_greenfield_rejects_invalid_loop(self):
+        with TemporaryDirectory() as tmp:
+            for flags in [("--num-loop-steps", "0"), ("--num-recurrent-layers", "4"),
+                          ("--num-hidden-layers", "4", "--num-recurrent-layers", "5"),
+                          ("--num-loop-steps", "4", "--kv-loop-multiplier", "5")]:
+                with self.subTest(flags=flags), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(_run_cli("init", "--mode", "greenfield", "--dir", tmp, *flags)[0], 2)
+                    self.assertEqual(list(Path(tmp).iterdir()), [])
+
     def test_doctor_and_profiles(self):
         code, out = _run_cli("doctor")
         self.assertEqual(code, 0, out)
